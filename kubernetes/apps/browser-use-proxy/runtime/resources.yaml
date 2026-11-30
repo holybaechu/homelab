@@ -78,7 +78,7 @@ spec:
               memory: 128Mi
       containers:
         - name: proxy
-          image: docker.io/3proxy/3proxy@sha256:db6712d3566c52b04b9fec3d2a263580dcbef04f1943b5bf3fb86c7fce0da7f4
+          image: docker.io/3proxy/3proxy@sha256:625f7362ed01df1c03cf3f614374f2148fba6344e4f34118dc77033fc85ebb20
           command: [/bin/3proxy, /config/3proxy.cfg]
           ports:
             - name: proxy
