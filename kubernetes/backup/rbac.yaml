@@ -21,7 +21,6 @@ rules:
       - opencloud
       - qbittorrent
       - zipline
-      - n8n
       - backup-watchdog
     verbs:
       - get
@@ -35,7 +34,6 @@ rules:
       - opencloud
       - qbittorrent
       - zipline
-      - n8n
     verbs:
       - get
       - patch
@@ -84,7 +82,6 @@ rules:
       - opencloud
       - qbittorrent
       - zipline
-      - n8n
       - backup-watchdog
     verbs:
       - get
@@ -98,7 +95,6 @@ rules:
       - opencloud
       - qbittorrent
       - zipline
-      - n8n
     verbs:
       - get
       - patch

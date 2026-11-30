@@ -185,7 +185,7 @@ date() { cat "$FIXTURE/now"; }
                                   ("echo '{\"items\":[{\"status\":{\"phase\":\"Failed\"}}]}'", 0),
                                   ("echo '{\"items\":[]}'", 0)]:
             with self.subTest(command=command):
-                code = 'source kubernetes/backup/offline.sh; kube() { ' + command + '; }; wait_stopped n8n 1'
+                code = 'source kubernetes/backup/offline.sh; kube() { ' + command + '; }; wait_stopped zipline 1'
                 result = subprocess.run(['bash', '-c', code], cwd=ROOT, capture_output=True)
                 self.assertEqual(result.returncode, expected)
 

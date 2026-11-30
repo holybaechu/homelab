@@ -12,11 +12,11 @@ from urllib.request import Request, urlopen
 
 ACCOUNT = Path('/var/run/secrets/kubernetes.io/serviceaccount')
 APPS = {
-    'homelab': ['opencloud', 'immich', 'n8n', 'zipline', 't3'],
+    'homelab': ['opencloud', 'immich', 'zipline', 't3'],
     'identity': ['authentik', 'headscale'],
     'networking': ['headscale-gateway'],
 }
-OFFLINE = {'opencloud', 'n8n', 'zipline'}
+OFFLINE = {'opencloud', 'zipline'}
 MESSAGES = {
     'failed': 'K8up 백업 또는 저장소 검사가 실패했습니다. 해당 Backup/Check/Prune과 Job을 확인하세요. 정지 캡처 앱은 backup-capture-state의 복구 상태부터 확인하세요.',
     'stale': '최근 24시간 이내의 성공한 K8up 작업과 대응하는 Backblaze 복원 지점을 확인하지 못했습니다. 해당 Schedule, Job과 저장소를 확인하세요.',

@@ -87,7 +87,6 @@ capture() {
   case $app in
     opencloud) targets='opencloud qbittorrent'; sources='/source/opencloud-config /source/opencloud-data' ;;
     zipline) targets=zipline; sources='/source/zipline-data /source/zipline-uploads'; excludes='--exclude /source/zipline-uploads/.tmp' ;;
-    n8n) targets=n8n; sources=/source/n8n-data ;;
     *) return 1 ;;
   esac
   copy_keys /credentials /recovery
