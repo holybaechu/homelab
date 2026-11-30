@@ -1,4 +1,4 @@
-"""Prepare private, memory-backed Git credentials before Hermes starts."""
+"""Prepare private, memory-backed Git credentials for T3."""
 import base64
 import os
 from pathlib import Path

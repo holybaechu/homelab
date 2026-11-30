@@ -1,6 +1,5 @@
 import importlib.util
 import json
-import subprocess
 from pathlib import Path
 import unittest
 
@@ -59,22 +58,6 @@ class RenderVerificationTests(unittest.TestCase):
                         module.render(template, "user", invalid_hash)
                 with self.assertRaisesRegex(ValueError, "unsupported template"):
                     module.render(template + "{{ .unreviewed }}", "user", password_hash)
-
-    def test_node_renderer_preserves_full_import_contract_and_rejects_empty_inputs(self):
-        script = ROOT / "kubernetes/apps/n8n/render-credentials.cjs"
-        code = "const {render}=require(process.argv[1]);const fs=require('node:fs');process.stdout.write(render(...JSON.parse(fs.readFileSync(0,'utf8'))));"
-        inputs = ['webhook\r\n"\\\u0000\u00e9${DOMAIN}', 'perplexity\r\n"\\\u0000\u00e9{{literal}}']
-        result = subprocess.run(["node", "-e", code, str(script)], input=json.dumps(inputs).encode(), capture_output=True, check=True)
-        self.assertEqual(json.loads(result.stdout), [
-            {"id": "hermesWebhookTok", "name": "Hermes webhook", "type": "httpHeaderAuth",
-             "data": {"name": "X-Gitlab-Token", "value": inputs[0]}},
-            {"id": "perplexityDecider", "name": "Perplexity Decider", "type": "perplexityApi",
-             "data": {"apiKey": inputs[1]}},
-        ])
-        for inputs in (["", "key"], ["token", ""], [None, "key"], ["token", {}]):
-            result = subprocess.run(["node", "-e", code, str(script)], input=json.dumps(inputs).encode(), capture_output=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse(result.stdout)
 
     def test_bcrypt_cost_and_scheme_validation(self):
         template = (ROOT / "kubernetes/apps/adguard/AdGuardHome.yaml.tmpl").read_text()

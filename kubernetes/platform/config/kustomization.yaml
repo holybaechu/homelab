@@ -4,4 +4,3 @@ resources:
 - onepassword.yaml
 - certificates.yaml
 - middlewares.yaml
-- hermes-access.yaml

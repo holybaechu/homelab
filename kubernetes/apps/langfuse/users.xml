@@ -1,7 +1,0 @@
-<clickhouse>
-    <profiles>
-        <default>
-            <max_threads>4</max_threads>
-        </default>
-    </profiles>
-</clickhouse>

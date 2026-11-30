@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: homelab
 resources:
   - resources.yaml
+  - onepassword.yaml
 configMapGenerator:
   - name: t3-policy
     files:
@@ -10,3 +11,9 @@ configMapGenerator:
   - name: t3-bootstrap
     files:
       - install-runtime.sh
+  - name: t3-git-bootstrap
+    files:
+      - git/configure_git.py
+      - git/gh.sh
+      - git/gitconfig
+      - git/requirements.txt

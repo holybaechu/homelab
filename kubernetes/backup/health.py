@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Check K8up results and B2 restore points; deliver through the existing Hermes route."""
+"""Check K8up results and B2 restore points."""
 from datetime import datetime
-import fcntl
-from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
@@ -12,11 +10,9 @@ import sys
 import time
 from urllib.request import Request, urlopen
 
-STATE = Path('/stage/health.json')
-TOKEN = Path('/notifications/hermes-token')
 ACCOUNT = Path('/var/run/secrets/kubernetes.io/serviceaccount')
 APPS = {
-    'homelab': ['opencloud', 'immich', 'n8n', 'zipline', 'hermes', 't3'],
+    'homelab': ['opencloud', 'immich', 'n8n', 'zipline', 't3'],
     'identity': ['authentik', 'headscale'],
     'networking': ['headscale-gateway'],
 }
@@ -25,22 +21,7 @@ MESSAGES = {
     'failed': 'K8up 백업 또는 저장소 검사가 실패했습니다. 해당 Backup/Check/Prune과 Job을 확인하세요. 정지 캡처 앱은 backup-capture-state의 복구 상태부터 확인하세요.',
     'stale': '최근 24시간 이내의 성공한 K8up 작업과 대응하는 Backblaze 복원 지점을 확인하지 못했습니다. 해당 Schedule, Job과 저장소를 확인하세요.',
     'unavailable': 'K8up 또는 Backblaze 상태 조회에 실패했습니다. 최신 백업 여부를 확인할 수 없습니다. backup-health Job과 인증·연결을 확인하세요.',
-    'test': 'Backblaze 백업 알림 연결 시험입니다. 실제 백업 실패를 뜻하지 않습니다.',
 }
-
-
-def notify(kind, app=''):
-    connection = HTTPConnection('hermes.homelab.svc.cluster.local', 8644, timeout=10)
-    try:
-        connection.request('POST', '/webhooks/backup',
-                           body=json.dumps({'event_type': 'backup.alert', 'message': (app + ': ' if app else '') + MESSAGES[kind]}).encode(),
-                           headers={'Content-Type': 'application/json', 'X-Gitlab-Token': TOKEN.read_text().strip()})
-        response = connection.getresponse()
-        result = json.loads(response.read(4096))
-        if response.status != 200 or result.get('status') != 'delivered' or result.get('target') != 'discord':
-            raise RuntimeError('Backup notification was not delivered')
-    finally:
-        connection.close()
 
 
 def kube(group, namespace, resource):
@@ -141,26 +122,9 @@ def collect(now):
 
 
 def check():
-    now = time.time()
-    issues = collect(now)
-    with STATE.with_suffix('.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        previous = json.loads(STATE.read_text()) if STATE.exists() else {}
-        current = {}
-        for app, kind in issues.items():
-            old = previous.get(app, {})
-            if old.get('kind') == kind and now - old.get('notified', 0) < 86400:
-                current[app] = old
-            else:
-                notify(kind, app)
-                current[app] = {'kind': kind, 'notified': now}
-                # Persist only delivered warnings, even if a later delivery fails.
-                temporary = STATE.with_suffix('.tmp')
-                temporary.write_text(json.dumps({**previous, **current}))
-                temporary.replace(STATE)
-        temporary = STATE.with_suffix('.tmp')
-        temporary.write_text(json.dumps(current))
-        temporary.replace(STATE)
+    issues = collect(time.time())
+    for app, kind in sorted(issues.items()):
+        print(f'{app} [{kind}] {MESSAGES[kind]}')
     print(f'K8up/B2 health: {len(issues)} issue(s)')
     return int(bool(issues))
 
@@ -168,12 +132,9 @@ def check():
 if __name__ == '__main__':
     os.umask(0o077)
     try:
-        if sys.argv[1:] == ['test']:
-            notify('test')
-        elif not sys.argv[1:]:
-            sys.exit(check())
-        else:
+        if sys.argv[1:]:
             raise ValueError('Unknown operation')
+        sys.exit(check())
     except Exception:
-        print('Backup health/notification check failed', file=sys.stderr)
+        print('Backup health check failed', file=sys.stderr)
         sys.exit(1)

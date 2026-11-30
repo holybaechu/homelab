@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives import serialization as s
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
 
 spec = importlib.util.spec_from_file_location(
-    "hermes_git", Path(__file__).parents[1] / "kubernetes/apps/hermes/coder/configure_git.py")
+    "t3_git", Path(__file__).parents[1] / "kubernetes/apps/t3/git/configure_git.py")
 assert spec is not None and spec.loader is not None
 git = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(git)
@@ -24,7 +24,7 @@ def source(key):
             key.public_key().public_bytes(s.Encoding.OpenSSH, s.PublicFormat.OpenSSH))
 
 
-class HermesGitTests(unittest.TestCase):
+class T3GitTests(unittest.TestCase):
     def test_real_algorithms_sign_and_verify_with_git_and_openssh(self):
         for key in (ed25519.Ed25519PrivateKey.generate(),
                     rsa.generate_private_key(public_exponent=65537, key_size=2048),

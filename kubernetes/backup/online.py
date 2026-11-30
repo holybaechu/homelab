@@ -14,19 +14,6 @@ import tempfile
 import time
 
 EXCLUDES = ['*/node_modules', '*/__pycache__', '*/.venv', '*/.cache']
-HERMES_EXCLUDES = [
-    'hermes-data/coder-tools', 'hermes-data/.local', 'hermes-data/installs',
-    'hermes-data/qmd', 'hermes-data/cache', 'hermes-data/image_cache',
-    'hermes-data/audio_cache', 'hermes-data/logs', 'hermes-data/runtime',
-    'hermes-data/telemetry', 'hermes-data/.npm', 'hermes-data/gateway.sock',
-    'hermes-data/gateway.pid', 'hermes-data/gateway.lock',
-    'hermes-data/profiles/*/cache', 'hermes-data/profiles/*/logs',
-    'hermes-data/profiles/*/runtime', 'hermes-data/profiles/*/lsp',
-    'hermes-data/config.yaml', 'hermes-data/SOUL.md',
-    'hermes-data/profiles/coder/config.yaml', 'hermes-data/profiles/coder/SOUL.md',
-    'hermes-data/workspace/.hermes.md', 'hermes-data/skills/writing-for-agents',
-    'hermes-data/profiles/coder/skills/writing-for-agents', 'hermes-data/skills/homelab-services',
-]
 T3_EXCLUDES = ['t3-data/.npm', 't3-data/.local/share/mise/installs', 't3-data/server/logs']
 
 
@@ -80,12 +67,9 @@ def open_sqlite(path, temporary):
             yield source
 
 
-class ArchiveSourceChanged(RuntimeError):
-    pass
-
-
-def archive(source, recovery, output, deadline):
-    patterns = EXCLUDES + HERMES_EXCLUDES + T3_EXCLUDES
+def capture(source, recovery, output):
+    deadline = time.monotonic() + 3600
+    patterns = EXCLUDES + T3_EXCLUDES
     with tempfile.TemporaryDirectory() as temporary:
         temporary = Path(temporary)
         overlay = temporary / 'overlay'
@@ -125,8 +109,6 @@ def archive(source, recovery, output, deadline):
         with subprocess.Popen(args, stdout=output, stderr=subprocess.DEVNULL, start_new_session=True) as producer:
             try:
                 status = producer.wait(timeout=max(1, deadline - time.monotonic()))
-                if status == 1:
-                    raise ArchiveSourceChanged('Archive source changed during capture')
                 if status:
                     print(f'File archive failed (exit {status})', file=sys.stderr)
                     raise RuntimeError('File capture changed or failed')
@@ -134,27 +116,6 @@ def archive(source, recovery, output, deadline):
                 if producer.poll() is None:
                     os.killpg(producer.pid, signal.SIGKILL)
                     producer.wait()
-
-
-def capture(source, recovery, output):
-    deadline = time.monotonic() + 3600
-    if not (source / 'hermes-data').is_dir():
-        archive(source, recovery, output, deadline)
-        return
-
-    # Keep failed attempts out of the upload stream while Hermes changes files.
-    for attempt in range(5):
-        with tempfile.TemporaryFile() as staged:
-            try:
-                archive(source, recovery, staged, deadline)
-            except ArchiveSourceChanged:
-                if attempt == 4 or time.monotonic() + 2 >= deadline:
-                    raise
-                time.sleep(2)
-                continue
-            staged.seek(0)
-            shutil.copyfileobj(staged, output, length=1024 * 1024)
-            return
 
 
 if __name__ == '__main__':

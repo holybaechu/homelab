@@ -248,14 +248,8 @@ spec:
                 - name: scripts
                   mountPath: /backup
                   readOnly: true
-                - name: stage
-                  mountPath: /stage
-                  readOnly: false
                 - name: repository
                   mountPath: /repository
-                  readOnly: true
-                - name: notifications
-                  mountPath: /notifications
                   readOnly: true
                 - name: tools
                   mountPath: /tools
@@ -267,9 +261,6 @@ spec:
             - name: scripts
               configMap:
                 name: backup-scripts
-            - name: stage
-              persistentVolumeClaim:
-                claimName: backup-stage
             - name: repository
               secret:
                 secretName: backup-b2-connect
@@ -281,13 +272,6 @@ spec:
                     path: secret-access-key
                   - key: restic-password
                     path: restic-password
-            - name: notifications
-              secret:
-                secretName: n8n-connect
-                defaultMode: 256
-                items:
-                  - key: hermes_webhook_secret
-                    path: hermes-token
             - name: tools
               emptyDir: {}
             - name: tmp

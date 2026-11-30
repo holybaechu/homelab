@@ -6,7 +6,7 @@ import unittest
 
 
 class T3CredentialBoundaryTests(unittest.TestCase):
-    def test_pod_ingress_preserves_private_client_boundary(self):
+    def test_ingress_requires_private_clients(self):
         rendered = subprocess.check_output(
             ['kustomize', 'build', 'kubernetes/apps/t3'],
             cwd=Path(__file__).resolve().parents[1])
@@ -14,15 +14,12 @@ class T3CredentialBoundaryTests(unittest.TestCase):
             ['yq', '-N', '-o=json', '-I=0', '.'], input=rendered)
         ingress = next(document for document in map(json.loads, documents.splitlines())
                        if document['kind'] == 'IngressRoute')
-        internal, private = ingress['spec']['routes']
-        self.assertEqual(internal['match'], 'Host(`t3.${DOMAIN}`) && ClientIP(`${POD_CIDR}`)')
+        private, = ingress['spec']['routes']
         self.assertEqual(private['match'], 'Host(`t3.${DOMAIN}`)')
-        self.assertEqual(internal['middlewares'], [
-            {'name': 'secure-headers', 'namespace': 'traefik'}])
         self.assertEqual(private['middlewares'], [
             {'name': 'private-only', 'namespace': 'traefik'},
             {'name': 'secure-headers', 'namespace': 'traefik'}])
-        self.assertEqual(internal['services'], private['services'])
+        self.assertEqual(private['services'], [{'name': 't3', 'port': 3773}])
         self.assertEqual(ingress['spec']['entryPoints'], ['websecure'])
         self.assertEqual(ingress['spec']['tls'], {'secretName': 't3-tls'})
 
@@ -32,8 +29,8 @@ class T3CredentialBoundaryTests(unittest.TestCase):
             cwd=Path(__file__).resolve().parents[1])
         documents = subprocess.check_output(
             ['yq', '-N', '-o=json', '-I=0', '.'], input=rendered)
-        deployment = next(d for d in map(json.loads, documents.splitlines())
-                          if d['kind'] == 'Deployment')
+        resources = list(map(json.loads, documents.splitlines()))
+        deployment = next(resource for resource in resources if resource['kind'] == 'Deployment')
         pod = deployment['spec']['template']['spec']
         self.assertFalse(pod['automountServiceAccountToken'])
         self.assertNotIn('fsGroup', pod['securityContext'])
@@ -69,9 +66,11 @@ class T3CredentialBoundaryTests(unittest.TestCase):
                 self.assertNotIn('valueFrom', env)
         for container in initializers[1:]:
             self.assertNotIn('coder-source', {m['name'] for m in container['volumeMounts']})
-        self.assertEqual({i['key'] for i in volumes['git-bootstrap']['configMap']['items']}, {
-            'coder-configure-git.sh', 'coder-configure-git.py', 'coder-tools.sha256',
-            'coder-gh.sh', 'coder-gitconfig'})
+        bootstrap_name = volumes['git-bootstrap']['configMap']['name']
+        bootstrap = next(resource for resource in resources if resource['kind'] == 'ConfigMap'
+                         and resource['metadata']['name'] == bootstrap_name)
+        self.assertEqual(set(bootstrap['data']), {
+            'configure_git.py', 'gh.sh', 'gitconfig', 'requirements.txt'})
 
 
 if __name__ == '__main__':

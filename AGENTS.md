@@ -60,7 +60,7 @@ readable scripts, and easy maintenance by one person.
   documentation, and commit messages; use references or placeholders in examples.
 - For credential changes, check how the app reloads secrets and whether credentials
   only initialize an empty data directory. Keep the app and 1Password in sync
-  during rotation. For initialized MySQL accounts, change the password through SQL.
+  during rotation.
 
 ## Documentation
 

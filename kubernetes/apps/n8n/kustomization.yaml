@@ -4,9 +4,3 @@ namespace: homelab
 resources:
   - resources.yaml
   - onepassword.yaml
-configMapGenerator:
-  - name: n8n-credentials-staging
-    files:
-      - render-credentials.cjs
-    options:
-      disableNameSuffixHash: true

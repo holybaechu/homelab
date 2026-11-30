@@ -54,7 +54,7 @@ spec:
         key: token
       watchNamespace: [cert-manager, homelab, identity, networking]
       pollingInterval: 21600
-      # Reloader owns existing restart policies, including MySQL's TLS-only policy.
+      # Reloader owns existing restart policies.
       autoRestart: false
       logLevel: info
       resources:

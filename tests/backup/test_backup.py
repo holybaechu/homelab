@@ -43,30 +43,6 @@ class PostgresDiagnostics(unittest.TestCase):
 
 
 class OnlineCapture(unittest.TestCase):
-    def test_hermes_uploads_only_the_successful_tar_attempt(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / 'source'
-            volume = source / 'hermes-data'
-            volume.mkdir(parents=True)
-            (volume / 'state.txt').write_text('captured')
-            tar = shutil.which('tar')
-            stub = root / 'tar'
-            stub.write_text(f'#!/bin/sh\n'
-                            f'if [ ! -f "{root / "attempt"}" ]; then\n'
-                            f'  touch "{root / "attempt"}"\n'
-                            '  printf "partial output"\n'
-                            '  exit 1\n'
-                            'fi\n'
-                            f'exec "{tar}" "$@"\n')
-            stub.chmod(0o755)
-            archive = root / 'backup.tar'
-            with patch.dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}'):
-                with archive.open('wb') as output:
-                    online.capture(source, root / 'absent', output)
-            self.assertTrue((root / 'attempt').is_file())
-            self.assertEqual(subprocess.check_output([tar, '-xOf', str(archive), 'hermes-data/state.txt']), b'captured')
-
     @unittest.skipIf(os.geteuid() == 0, 'requires enforced directory permissions')
     def test_dormant_wal_database_on_read_only_source(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -104,7 +80,7 @@ class OnlineCapture(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / 'source'; source.mkdir()
-            volume = source / 'hermes-data'; volume.mkdir()
+            volume = source / 't3-data'; volume.mkdir()
             recovery = root / 'recovery'; recovery.mkdir()
             (recovery / '..data').mkdir()
             (recovery / '..data' / 'app').mkdir()
@@ -131,7 +107,7 @@ class OnlineCapture(unittest.TestCase):
                     online.capture(source, recovery, output)
             restored = root / 'restored'; restored.mkdir()
             subprocess.run(['tar', '--xattrs', '--acls', '-xf', str(archive), '-C', str(restored)], check=True)
-            db = restored / 'hermes-data' / 'state.db'
+            db = restored / 't3-data' / 'state.db'
             with closing(sqlite3.connect(db)) as connection:
                 self.assertEqual(connection.execute('PRAGMA integrity_check').fetchone(), ('ok',))
                 self.assertEqual(connection.execute('SELECT body FROM messages').fetchone(), ('committed in WAL',))
@@ -139,12 +115,12 @@ class OnlineCapture(unittest.TestCase):
             self.assertEqual((restored / 'recovery' / 'key').read_text(), 'synthetic-original-key')
             self.assertFalse((restored / 'recovery' / 'key').is_symlink())
             self.assertEqual((restored / 'recovery' / 'app' / 'key').read_text(), 'nested-original-key')
-            self.assertFalse((restored / 'hermes-data' / 'workspace' / 'node_modules').exists())
-            restored_file = restored / 'hermes-data' / 'workspace' / 'unpublished.txt'
+            self.assertFalse((restored / 't3-data' / 'workspace' / 'node_modules').exists())
+            restored_file = restored / 't3-data' / 'workspace' / 'unpublished.txt'
             self.assertEqual(restored_file.stat().st_mode & 0o777, 0o640)
             self.assertEqual(os.getxattr(restored_file, 'user.backup-fixture'), b'metadata')
             self.assertEqual(restored_file.stat().st_ino, (restored_file.parent / 'hardlink').stat().st_ino)
-            self.assertEqual(os.readlink(restored / 'hermes-data' / 'outside'), '/does-not-exist/private')
+            self.assertEqual(os.readlink(restored / 't3-data' / 'outside'), '/does-not-exist/private')
 
     def test_corrupt_sqlite_fails_instead_of_streaming_raw_database(self):
         with tempfile.TemporaryDirectory() as temporary:
