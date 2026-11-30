@@ -3,7 +3,7 @@
   "extends": ["config:recommended"],
   "automerge": false,
   "pinDigests": false,
-  "prConcurrentLimit": 3,
+  "prConcurrentLimit": 0,
   "timezone": "Asia/Seoul",
   "major": {
     "dependencyDashboardApproval": true
