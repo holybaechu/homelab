@@ -56,7 +56,7 @@
     },
     {
       "matchManagers": ["github-actions", "mise"],
-      "matchPackageNames": ["jdx/mise-action", "yq", "jq"],
+      "matchPackageNames": ["jdx/mise-action", "mikefarah/yq", "jqlang/jq"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "Routine CI tooling",
       "schedule": ["* 9-17 * * 6,0"]
@@ -76,7 +76,7 @@
       "matchManagers": ["npm"],
       "matchFileNames": ["kubernetes/apps/hermes/qmd/package.json"],
       "matchPackageNames": ["@node-llama-cpp/linux-x64"],
-      "enabled": false
+      "dependencyDashboardApproval": true
     }
   ]
 }
