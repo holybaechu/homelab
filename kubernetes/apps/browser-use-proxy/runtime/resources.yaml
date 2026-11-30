@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: firewall
-          image: nicolaka/netshoot@sha256:147f2c4cb0aa7a741151bce2bfef71d9e1a04631636e24665ee2a5ed799feb47
+          image: nicolaka/netshoot@sha256:9f20578fdf359e5f1dd203807ad067f30e35b0af4a6584df8f98dfe9bc252e16
           command: [/bin/sh, -ec, 'nft -f /config/egress.nft']
           securityContext:
             runAsUser: 0
