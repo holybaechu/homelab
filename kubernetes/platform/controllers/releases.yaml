@@ -92,7 +92,8 @@ spec:
             allowEncodedSlash: true
             allowEncodedPercent: true
     service:
-      type: ClusterIP
+      spec:
+        type: ClusterIP
     ingressRoute:
       dashboard:
         enabled: false
