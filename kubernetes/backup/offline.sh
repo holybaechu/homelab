@@ -130,7 +130,6 @@ capture() {
     [[ $(date +%s) -lt $((deadline - 30)) ]] || return 1
     kube -n homelab scale deployment "$owner" --replicas=0 >/dev/null
   done
-  deadline=$(jq -r '.deadline' <<<"$state")
   for owner in $targets; do wait_stopped "$owner" "$deadline"; done
   remaining=$(( deadline - $(date +%s) - 30 )); [[ $remaining -gt 0 ]] || return 1
   timeout -k 5 "$remaining" restic -r "$repository" backup --json --host homelab --tag "data,$app" $excludes $sources > /tmp/capture-result 2>/dev/null

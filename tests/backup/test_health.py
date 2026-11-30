@@ -19,8 +19,8 @@ class Health(unittest.TestCase):
     def job(self):
         return {'status': {'startTime': at(self.now - 200), 'completionTime': at(self.now - 10)}}
 
-    def snapshot(self, **changes):
-        return dict(time=at(self.now - 100), tags=['t3'], paths=['/homelab-capture.tar'], **changes)
+    def snapshot(self):
+        return dict(time=at(self.now - 100), tags=['t3'], paths=['/homelab-capture.tar'])
 
     def test_stream_requires_matching_successful_job(self):
         snapshot = self.snapshot()
@@ -30,21 +30,25 @@ class Health(unittest.TestCase):
         self.assertEqual(health.freshness([snapshot], [self.job()], 't3', 'homelab', self.now), 'stale')
 
     def test_receipt_alone_is_never_a_data_restore_point(self):
-        snapshot = self.snapshot(); snapshot.update(tags=['opencloud'], paths=['/homelab-capture.json'])
+        snapshot = self.snapshot()
+        snapshot.update(tags=['opencloud'], paths=['/homelab-capture.json'])
         self.assertEqual(health.freshness([snapshot], [self.job()], 'opencloud', 'homelab', self.now), 'stale')
         snapshot['tags'].append('data')
         self.assertEqual(health.freshness([snapshot], [self.job()], 'opencloud', 'homelab', self.now), 'fresh')
 
     def test_old_missing_or_future_snapshots_are_not_healthy(self):
-        snapshot = self.snapshot(); snapshot['time'] = at(self.now - 86401)
+        snapshot = self.snapshot()
+        snapshot['time'] = at(self.now - 86401)
         self.assertEqual(health.freshness([snapshot], [self.job()], 't3', 'homelab', self.now), 'stale')
         self.assertEqual(health.freshness([], [self.job()], 't3', 'homelab', self.now), 'stale')
         snapshot['time'] = at(self.now + 301)
-        with self.assertRaises(ValueError):health.freshness([snapshot], [self.job()], 't3', 'homelab', self.now)
+        with self.assertRaises(ValueError):
+            health.freshness([snapshot], [self.job()], 't3', 'homelab', self.now)
 
     def test_success_requires_both_cr_and_native_job_owned_by_its_uid(self):
         backup = {'metadata': {'uid': 'backup1'}, 'status': {'conditions': [{'type': 'Completed', 'status': 'True', 'reason': 'Succeeded'}]}}
-        job = self.job(); job['metadata'] = {'ownerReferences': [{'kind': 'Backup', 'uid': 'backup1'}]}
+        job = self.job()
+        job['metadata'] = {'ownerReferences': [{'kind': 'Backup', 'uid': 'backup1'}]}
         job['status']['conditions'] = [{'type': 'Complete', 'status': 'True'}]
         self.assertEqual(health.successful_jobs([backup], [job]), [job])
         backup['status']['conditions'][0]['reason'] = 'Failed'
@@ -67,5 +71,6 @@ class Health(unittest.TestCase):
         self.assertEqual(issues, {namespace: 'unavailable' for namespace in health.APPS})
 
     def test_missing_schedule_alerts_expected_app_coverage(self):
-        with patch.object(health, 'kube', return_value=[]):issues = health.collect(self.now)
+        with patch.object(health, 'kube', return_value=[]):
+            issues = health.collect(self.now)
         self.assertEqual(issues, {app: 'stale' for apps in health.APPS.values() for app in apps})

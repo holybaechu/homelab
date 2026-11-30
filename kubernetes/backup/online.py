@@ -90,11 +90,10 @@ def capture(source, recovery, output):
                 def progress(*_):
                     if time.monotonic() >= deadline:
                         raise TimeoutError('SQLite capture deadline exceeded')
-                with open_sqlite(path, temporary) as db:
-                    with closing(sqlite3.connect(target)) as copy:
-                        db.backup(copy, pages=256, progress=progress, sleep=0.05)
-                        if copy.execute('PRAGMA quick_check').fetchone() != ('ok',):
-                            raise RuntimeError('SQLite integrity check failed')
+                with open_sqlite(path, temporary) as db, closing(sqlite3.connect(target)) as copy:
+                    db.backup(copy, pages=256, progress=progress, sleep=0.05)
+                    if copy.execute('PRAGMA quick_check').fetchone() != ('ok',):
+                        raise RuntimeError('SQLite integrity check failed')
                 shutil.copystat(path, target)
                 os.chown(target, path.stat().st_uid, path.stat().st_gid)
                 patterns.extend([str(relative), str(relative) + '-wal', str(relative) + '-shm'])

@@ -30,7 +30,7 @@ class BackupAdoptionTests(unittest.TestCase):
                 source = source.replace('unchanged B2 metadata', 'unchanged builtin fixture')
             # Only native Windows host/ACL boundaries are bypassed on Linux.
             source = source.replace(
-                "if (-not $IsWindows) { Stop-Review 'Run this handoff on Windows, not a remote agent.' }", ""
+                "if (-not $IsWindows) { throw 'Run this handoff on Windows, not a remote agent.' }", ""
             )
             start = source.index("$acl = Get-Acl")
             end = source.index("# Reject inherited switches", start)

@@ -44,7 +44,9 @@ def result(resource):
     if any(c['type'] == 'PreBackupPodReady' and c['status'] == 'False' and c.get('reason', '').endswith('Failed') for c in conditions):
         return 'failed'
     completed = next((c for c in conditions if c['type'] == 'Completed' and c['status'] == 'True'), None)
-    return ('success' if completed['reason'] == 'Succeeded' else 'failed') if completed else 'active'
+    if not completed:
+        return 'active'
+    return 'success' if completed['reason'] == 'Succeeded' else 'failed'
 
 
 def owned_by(resource, kind, name):
