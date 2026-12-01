@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import importlib.util
 import io
@@ -81,7 +82,6 @@ class T3GitTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 git.convert(candidate, public)
         der = key.private_bytes(s.Encoding.DER, s.PrivateFormat.PKCS8, s.NoEncryption())
-        import base64
         trailing_der = (b"-----BEGIN PRIVATE KEY-----\n" + base64.b64encode(der + b"extra")
                         + b"\n-----END PRIVATE KEY-----\n")
         with self.assertRaises(ValueError):
