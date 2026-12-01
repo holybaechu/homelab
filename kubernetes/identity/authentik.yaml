@@ -26,7 +26,7 @@ spec:
     global:
       image:
         repository: ghcr.io/goauthentik/server
-        tag: 2026.8.5
+        tag: 2026.8.7
       deploymentAnnotations:
         secret.reloader.stakater.com/reload: authentik-connect,headscale-connect,zipline-connect,immich-connect
       deploymentStrategy:
