@@ -8,11 +8,5 @@ configMapGenerator:
   - name: qbittorrent-config
     files:
       - defaults.conf
-      - managed.conf=managed.conf.tmpl
+      - managed.conf
       - merge.py
-  - name: qbittorrent-config-staging
-    options:
-      disableNameSuffixHash: true
-    files:
-      - managed.conf=managed.conf.tmpl
-      - render.py

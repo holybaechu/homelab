@@ -5,12 +5,8 @@ resources:
   - onepassword.yaml
   - resources.yaml
 configMapGenerator:
-  - name: adguard-config
-    files:
-      - AdGuardHome.yaml=AdGuardHome.yaml.tmpl
   - name: adguard-config-staging
     options:
       disableNameSuffixHash: true
     files:
-      - AdGuardHome.yaml=AdGuardHome.yaml.tmpl
-      - render.py
+      - AdGuardHome.yaml

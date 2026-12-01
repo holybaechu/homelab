@@ -13,4 +13,3 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - immich.json
-      - render.py

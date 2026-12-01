@@ -47,8 +47,12 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: render-config
-          image: python:3.15.2-alpine3.23
-          command: [python3, /templates/render.py]
+          image: docker.io/mikefarah/yq:4.54.3
+          command: [sh, -ec]
+          args:
+            - |
+              umask 077
+              yq -o=json '.oauth.clientSecret = load_str("/credentials/oidc-client-secret")' /templates/immich.json > /config/immich.json
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
