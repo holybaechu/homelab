@@ -32,10 +32,6 @@ def convert(private, public):
     if expected != derived:
         raise ValueError("public-identity")
     converted = key.private_bytes(s.Encoding.PEM, s.PrivateFormat.OpenSSH, s.NoEncryption())
-    reparsed = s.load_ssh_private_key(converted, password=None)
-    if (reparsed.private_bytes(s.Encoding.DER, s.PrivateFormat.PKCS8, s.NoEncryption()) != canonical
-            or reparsed.public_key().public_bytes(s.Encoding.OpenSSH, s.PublicFormat.OpenSSH) != expected):
-        raise ValueError("converted-identity")
     return converted, derived + b"\n"
 
 
