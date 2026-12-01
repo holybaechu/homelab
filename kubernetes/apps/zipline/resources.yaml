@@ -55,7 +55,7 @@ spec:
             - auth.${DOMAIN}
       containers:
         - name: zipline
-          image: ghcr.io/diced/zipline:4.8.2
+          image: ghcr.io/diced/zipline:4.8.4
           env:
             - name: CORE_SECRET
               valueFrom:
