@@ -167,7 +167,7 @@ spec:
   values:
     image:
       repository: ghcr.io/stakater/reloader
-      tag: v1.4.23
+      tag: v1.4.25
     reloader:
       autoReloadAll: false
       reloadStrategy: annotations
