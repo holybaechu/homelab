@@ -3,4 +3,3 @@ kind: Kustomization
 namespace: homelab
 resources:
   - claims.yaml
-  - retained-claims.yaml
