@@ -1,6 +1,6 @@
 [tools]
 go = "1.27.4"
-chezmoi = "2.74.1"
+chezmoi = "2.74.2"
 jq = "1.8.2"
 yq = "4.54.3"
 opentofu = "1.13.2"
