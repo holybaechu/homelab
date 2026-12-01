@@ -112,7 +112,8 @@ capture() {
     object=$(read_state)
     if [[ $(jq -r '.data.state|fromjson|.phase' <<<"$object") != idle ]]; then sleep 2; continue; fi
     original=$(kube -n flux-system get kustomization apps -o json)
-    jq -e '[.status.conditions[]? | select(.type=="Reconciling" and .status=="True")]|length==0' <<<"$original" >/dev/null || return 1
+    # Resuming Flux after another capture starts a reconcile; wait for it like the capture lock.
+    if jq -e '[.status.conditions[]? | select(.type=="Reconciling" and .status=="True")]|length>0' <<<"$original" >/dev/null; then sleep 2; continue; fi
     state=$(jq -n --arg run "$run" --argjson deadline "$(( $(date +%s) + 420 ))" \
       --argjson suspended "$(jq '.spec.suspend // false' <<<"$original")" \
       '{phase:"capture",run:$run,deadline:$deadline,suspended:$suspended,replicas:[],valid:false}')

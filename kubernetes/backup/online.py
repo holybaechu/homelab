@@ -87,11 +87,9 @@ def capture(source, recovery, output):
                     continue
                 target = overlay / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
-                def progress(*_):
-                    if time.monotonic() >= deadline:
-                        raise TimeoutError('SQLite capture deadline exceeded')
+                # A paged backup restarts every step on an idle WAL database read through read-only shared memory.
                 with open_sqlite(path, temporary) as db, closing(sqlite3.connect(target)) as copy:
-                    db.backup(copy, pages=256, progress=progress, sleep=0.05)
+                    db.backup(copy)
                     if copy.execute('PRAGMA quick_check').fetchone() != ('ok',):
                         raise RuntimeError('SQLite integrity check failed')
                 shutil.copystat(path, target)

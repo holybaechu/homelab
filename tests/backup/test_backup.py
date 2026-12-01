@@ -6,11 +6,31 @@ from pathlib import Path
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+# An app that exits without closing its connection leaves an empty WAL and shared memory behind.
+LEAVE_SIDECARS = '''
+import os, sqlite3, sys
+app = sqlite3.connect(sys.argv[1])
+app.execute('PRAGMA journal_mode=WAL')
+app.execute('CREATE TABLE messages (body TEXT)')
+app.executemany('INSERT INTO messages VALUES (?)', [('x' * 1000,)] * 2000)
+app.commit()
+app.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+os._exit(0)
+'''
+CAPTURE = '''
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('online', sys.argv[1])
+online = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(online)
+online.capture(Path(sys.argv[2]), Path(sys.argv[3]), sys.stdout.buffer)
+'''
 
 
 def load(name):
@@ -75,6 +95,30 @@ class OnlineCapture(unittest.TestCase):
             subprocess.run(['tar', '-xf', str(archive), '-C', str(restored)], check=True)
             with closing(sqlite3.connect(restored / 'state.db')) as reader:
                 self.assertEqual(reader.execute('SELECT body FROM messages').fetchall(), [('checkpointed',)])
+
+    @unittest.skipIf(os.geteuid() == 0, 'requires enforced file permissions')
+    def test_idle_wal_database_with_leftover_shared_memory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / 'source'
+            source.mkdir()
+            subprocess.run([sys.executable, '-c', LEAVE_SIDECARS, str(source / 'state.db')], check=True)
+            self.assertEqual((source / 'state.db-wal').stat().st_size, 0)
+            for sidecar in ['state.db-wal', 'state.db-shm']:
+                (source / sidecar).chmod(0o444)
+            source.chmod(0o555)
+            archive = root / 'backup.tar'
+            try:
+                with archive.open('wb') as output:
+                    subprocess.run([sys.executable, '-c', CAPTURE, str(ROOT / 'kubernetes/backup/online.py'),
+                                    str(source), str(root / 'absent')], stdout=output, check=True, timeout=60)
+            finally:
+                source.chmod(0o755)
+            restored = root / 'restored'
+            restored.mkdir()
+            subprocess.run(['tar', '-xf', str(archive), '-C', str(restored)], check=True)
+            with closing(sqlite3.connect(restored / 'state.db')) as reader:
+                self.assertEqual(reader.execute('SELECT count(*) FROM messages').fetchone(), (2000,))
 
     def test_committed_wal_recovery_keys_links_and_metadata(self):
         with tempfile.TemporaryDirectory() as temporary:
