@@ -53,50 +53,34 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: render-config
-          image: python:3.15.2-alpine3.23
-          command: [python3, /templates/render.py]
-          securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
-            runAsNonRoot: true
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: [ALL]
-          volumeMounts:
-            - name: render-templates
-              mountPath: /templates
-              readOnly: true
-            - name: source-credentials
-              mountPath: /credentials
-              readOnly: true
-            - name: rendered-config
-              mountPath: /desired
         - name: initialize-config
-          image: docker.io/library/busybox:1.38.0
+          image: docker.io/mikefarah/yq:4.54.3
           command: [sh, -ec]
           args:
             - |
               umask 077
               mkdir -p /state/conf /state/work
+              yq -c '
+                .users[0].name = (load_str("/credentials/username") | . style="double") |
+                .users[0].password = (load_str("/credentials/password-hash") | . style="double")
+              ' /templates/AdGuardHome.yaml > /state/conf/.desired.tmp
               # Keep UI edits while the declared configuration is unchanged.
-              if [ ! -f /state/conf/AdGuardHome.yaml ] || ! cmp -s /desired/AdGuardHome.yaml /state/conf/.declared.yaml; then
-                cp /desired/AdGuardHome.yaml /state/conf/AdGuardHome.tmp
-                chmod 600 /state/conf/AdGuardHome.tmp
+              if [ ! -f /state/conf/AdGuardHome.yaml ] || ! cmp -s /state/conf/.desired.tmp /state/conf/.declared.yaml; then
+                cp /state/conf/.desired.tmp /state/conf/AdGuardHome.tmp
                 mv /state/conf/AdGuardHome.tmp /state/conf/AdGuardHome.yaml
-                cp /desired/AdGuardHome.yaml /state/conf/.declared.tmp
-                chmod 600 /state/conf/.declared.tmp
-                mv /state/conf/.declared.tmp /state/conf/.declared.yaml
               fi
+              mv /state/conf/.desired.tmp /state/conf/.declared.yaml
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           volumeMounts:
-            - name: rendered-config
-              mountPath: /desired
+            - name: templates
+              mountPath: /templates
+              readOnly: true
+            - name: source-credentials
+              mountPath: /credentials
               readOnly: true
             - name: state
               mountPath: /state
@@ -150,10 +134,7 @@ spec:
               mountPath: /certs
               readOnly: true
       volumes:
-        - name: rendered-config
-          emptyDir:
-            medium: Memory
-        - name: render-templates
+        - name: templates
           configMap:
             name: adguard-config-staging
         - name: source-credentials
