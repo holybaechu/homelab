@@ -24,7 +24,7 @@ jobs:
           docker rm "$container"
           chmod +x "$RUNNER_TEMP/restic"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Exercise SQLite WAL, capture recovery, health checks and real restic copy/restore
+      - name: Exercise SQLite WAL, capture recovery and real restic copy/restore
         run: python3 -m unittest discover -s tests/backup -v
       - name: Exercise PostgreSQL 14 and 18 native capture and logical restore
         run: |
