@@ -8,7 +8,7 @@ data:
   # renovate: datasource=github-releases depName=siderolabs/talos
   TALOS_VERSION: v1.14.5
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
-  KUBERNETES_VERSION: v1.37.2
+  KUBERNETES_VERSION: v1.37.3
   # renovate: datasource=github-releases depName=fluxcd/flux2
   FLUX_VERSION: v2.10.1
   NODE_IP: 192.168.0.2
