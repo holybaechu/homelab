@@ -6,7 +6,7 @@ metadata:
 data:
   CLUSTER_NAME: homelab
   # renovate: datasource=github-releases depName=siderolabs/talos
-  TALOS_VERSION: v1.14.5
+  TALOS_VERSION: v1.14.7
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
   KUBERNETES_VERSION: v1.37.2
   # renovate: datasource=github-releases depName=fluxcd/flux2
