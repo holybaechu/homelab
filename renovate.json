@@ -50,6 +50,28 @@
       "groupName": "Kubernetes"
     },
     {
+      "description": "Move the Flux CLI and the cluster's Flux controllers together",
+      "matchDepNames": ["fluxcd/flux2", "flux2"],
+      "groupName": "Flux"
+    },
+    {
+      "description": "Update each Helm chart with the image tag it pins",
+      "matchDepNames": ["authentik", "ghcr.io/goauthentik/server"],
+      "groupName": "authentik"
+    },
+    {
+      "matchDepNames": ["reloader", "ghcr.io/stakater/reloader"],
+      "groupName": "Reloader"
+    },
+    {
+      "matchDepNames": ["traefik", "docker.io/library/traefik"],
+      "groupName": "Traefik"
+    },
+    {
+      "matchDepNames": ["k8up", "k8up-io/k8up"],
+      "groupName": "k8up"
+    },
+    {
       "description": "Review application and cluster upgrades before Flux applies them",
       "matchUpdateTypes": ["major", "minor", "patch"],
       "automerge": false
