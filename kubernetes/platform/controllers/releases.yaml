@@ -26,7 +26,7 @@ spec:
     image:
       registry: docker.io
       repository: library/traefik
-      tag: v3.7.17
+      tag: v3.8.0
     deployment:
       kind: Deployment
       replicas: 1
