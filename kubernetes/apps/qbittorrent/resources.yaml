@@ -62,7 +62,7 @@ spec:
               subPath: ${OPENCLOUD_DOWNLOADS_SUBPATH}
       containers:
         - name: qbittorrent
-          image: lscr.io/linuxserver/qbittorrent:5.3.0
+          image: lscr.io/linuxserver/qbittorrent:5.3.1
           env:
             - name: DOCKER_MODS
               value: ghcr.io/vuetorrent/vuetorrent-lsio-mod:2.36.1
