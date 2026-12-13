@@ -54,7 +54,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: initialize-config
-          image: docker.io/mikefarah/yq:4.54.3
+          image: docker.io/mikefarah/yq:4.55.1
           command: [sh, -ec]
           args:
             - |
