@@ -4,7 +4,6 @@ metadata:
   name: onepassword-connect
 spec:
   interval: 1h
-  releaseName: onepassword-connect
   chart:
     spec:
       chart: connect
@@ -83,7 +82,6 @@ metadata:
   name: onepassword-injector
 spec:
   interval: 1h
-  releaseName: onepassword-injector
   chart:
     spec:
       chart: secrets-injector
