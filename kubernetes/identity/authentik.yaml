@@ -5,7 +5,6 @@ metadata:
   namespace: identity
 spec:
   interval: 1h
-  releaseName: authentik
   chart:
     spec:
       chart: authentik

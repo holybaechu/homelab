@@ -9,8 +9,6 @@ data:
   TALOS_VERSION: v1.14.8
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
   KUBERNETES_VERSION: v1.37.4
-  # renovate: datasource=github-releases depName=fluxcd/flux2
-  FLUX_VERSION: v2.10.2
   NODE_IP: 192.168.0.2
   NODE_CIDR: 192.168.0.2/24
   LAN_CIDR: 192.168.0.0/24
@@ -28,6 +26,5 @@ data:
   DOMAIN: hchu.me
   DATA_PATH: /var/mnt/homelab
   QBT_NODE_PORT: "31435"
-  # Paths of the migrated Spaces inside the opencloud-data claim.
   OPENCLOUD_PUBLIC_SUBPATH: storage/users/projects/0f1266bd-8113-4beb-8f1b-02affee9adda/public
   OPENCLOUD_DOWNLOADS_SUBPATH: storage/users/projects/08e2f368-aa51-478b-bee3-bdef1398b18c/downloads

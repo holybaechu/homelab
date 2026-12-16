@@ -27,7 +27,6 @@ metadata:
   name: onepassword
   namespace: flux-system
 spec:
-  suspend: false
   dependsOn:
     - name: controllers
   interval: 10m
@@ -147,7 +146,6 @@ metadata:
   name: backup
   namespace: flux-system
 spec:
-  suspend: false
   dependsOn:
     - name: apps
     - name: access

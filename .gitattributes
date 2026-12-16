@@ -1,3 +1,1 @@
 * text=auto eol=lf
-# Unified diffs prefix blank context lines with a space.
-*.patch whitespace=-blank-at-eol

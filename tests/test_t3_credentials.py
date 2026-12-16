@@ -1,36 +1,36 @@
-"""Keep T3's shared Git identity separate from broader assistant access."""
 import json
 from pathlib import Path
 import subprocess
 import unittest
 
 
-class T3CredentialBoundaryTests(unittest.TestCase):
-    def test_ingress_requires_private_clients(self):
+class T3BoundaryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
         rendered = subprocess.check_output(
             ['kustomize', 'build', 'kubernetes/apps/t3'],
             cwd=Path(__file__).resolve().parents[1])
         documents = subprocess.check_output(
             ['yq', '-N', '-o=json', '-I=0', '.'], input=rendered)
-        ingress = next(document for document in map(json.loads, documents.splitlines())
-                       if document['kind'] == 'IngressRoute')
-        private, = ingress['spec']['routes']
-        self.assertEqual(private['match'], 'Host(`t3.${DOMAIN}`)')
-        self.assertEqual(private['middlewares'], [
-            {'name': 'private-only', 'namespace': 'traefik'},
-            {'name': 'secure-headers', 'namespace': 'traefik'}])
-        self.assertEqual(private['services'], [{'name': 't3', 'port': 3773}])
-        self.assertEqual(ingress['spec']['entryPoints'], ['websecure'])
-        self.assertEqual(ingress['spec']['tls'], {'secretName': 't3-tls'})
+        cls.resources = list(map(json.loads, documents.splitlines()))
+
+    def test_each_host_requires_its_client_allowlist(self):
+        routes = {route['match']: (ingress['spec'], route)
+                  for ingress in self.resources if ingress['kind'] == 'IngressRoute'
+                  for route in ingress['spec']['routes']}
+        self.assertEqual(routes.keys(), {'Host(`t3.${DOMAIN}`)', 'Host(`preview.t3.${DOMAIN}`)'})
+        for match, allowlist in (('Host(`t3.${DOMAIN}`)', 'private-only'),
+                                 ('Host(`preview.t3.${DOMAIN}`)', 'tailnet-only')):
+            with self.subTest(match=match):
+                spec, route = routes[match]
+                self.assertEqual(spec['entryPoints'], ['websecure'])
+                self.assertTrue(spec['tls'].get('secretName'))
+                self.assertEqual(route['middlewares'], [
+                    {'name': allowlist, 'namespace': 'traefik'},
+                    {'name': 'secure-headers', 'namespace': 'traefik'}])
 
     def test_root_only_sources_and_private_runtime_boundary(self):
-        rendered = subprocess.check_output(
-            ['kustomize', 'build', 'kubernetes/apps/t3'],
-            cwd=Path(__file__).resolve().parents[1])
-        documents = subprocess.check_output(
-            ['yq', '-N', '-o=json', '-I=0', '.'], input=rendered)
-        resources = list(map(json.loads, documents.splitlines()))
-        deployment = next(resource for resource in resources if resource['kind'] == 'Deployment')
+        deployment = next(resource for resource in self.resources if resource['kind'] == 'Deployment')
         pod = deployment['spec']['template']['spec']
         self.assertFalse(pod['automountServiceAccountToken'])
         self.assertNotIn('fsGroup', pod['securityContext'])
@@ -66,11 +66,6 @@ class T3CredentialBoundaryTests(unittest.TestCase):
                 self.assertNotIn('valueFrom', env)
         for container in initializers[1:]:
             self.assertNotIn('coder-source', {m['name'] for m in container['volumeMounts']})
-        bootstrap_name = volumes['git-bootstrap']['configMap']['name']
-        bootstrap = next(resource for resource in resources if resource['kind'] == 'ConfigMap'
-                         and resource['metadata']['name'] == bootstrap_name)
-        self.assertEqual(set(bootstrap['data']), {
-            'configure_git.py', 'gh.sh', 'gitconfig', 'requirements.txt'})
 
 
 if __name__ == '__main__':

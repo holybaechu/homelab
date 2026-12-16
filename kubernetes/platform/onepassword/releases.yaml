@@ -4,7 +4,6 @@ metadata:
   name: onepassword-connect
 spec:
   interval: 1h
-  releaseName: onepassword-connect
   chart:
     spec:
       chart: connect
@@ -54,7 +53,6 @@ spec:
         key: token
       watchNamespace: [cert-manager, homelab, identity, networking]
       pollingInterval: 21600
-      # Reloader owns existing restart policies.
       autoRestart: false
       logLevel: info
       resources:
@@ -83,7 +81,6 @@ metadata:
   name: onepassword-injector
 spec:
   interval: 1h
-  releaseName: onepassword-injector
   chart:
     spec:
       chart: secrets-injector

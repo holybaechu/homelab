@@ -54,17 +54,16 @@ locals {
   installer_image    = "factory.talos.dev/metal-installer/40b13a8d4f3202c7d7c95f0cc0fa5cecea2d480ea9f1f1dd3122395cd68f6e9d:${local.talos_version}"
   disk_match         = "'${local.settings.INSTALL_DISK_ID}' in disk.symlinks && disk.transport == 'sata'"
   networks           = [local.settings.LAN_CIDR, local.settings.POD_CIDR, local.settings.SERVICE_CIDR]
-  private_sources = [
+  pod_sources = [
     { subnet = local.settings.LAN_CIDR },
     { subnet = "100.64.0.0/10" },
+    { subnet = local.settings.POD_CIDR },
   ]
-  pod_sources = concat(local.private_sources, [{ subnet = local.settings.POD_CIDR }])
   firewall_rules = [
     { name = "dns-tcp", ports = [53], protocol = "tcp", sources = local.pod_sources },
     { name = "dns-udp", ports = [53], protocol = "udp", sources = local.pod_sources },
     { name = "talos-api", ports = [50000], protocol = "tcp", sources = local.pod_sources },
     { name = "kubernetes-api", ports = [6443], protocol = "tcp", sources = local.pod_sources },
-    # Only the node's reverse proxy and cluster pods may reach the HTTP backend directly.
     { name = "adguard-http", ports = [3000], protocol = "tcp", sources = [{ subnet = "${local.settings.NODE_IP}/32" }, { subnet = local.settings.POD_CIDR }] },
     { name = "kubelet", ports = [10250], protocol = "tcp", sources = local.pod_sources },
   ]
@@ -126,7 +125,6 @@ locals {
       apiVersion = "v1alpha1"
       kind       = "SysctlConfig"
       params = {
-        # Improve downloads over remote paths with variable latency or loss.
         "net.ipv4.tcp_congestion_control" = "bbr"
         # Required by the NVIDIA container runtime.
         "net.core.bpf_jit_harden"      = "1"

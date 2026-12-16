@@ -3,16 +3,13 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-# An app that exits without closing its connection leaves an empty WAL and shared memory behind.
 LEAVE_SIDECARS = '''
 import os, sqlite3, sys
 app = sqlite3.connect(sys.argv[1])
@@ -33,14 +30,9 @@ online.capture(Path(sys.argv[2]), Path(sys.argv[3]), sys.stdout.buffer)
 '''
 
 
-def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / 'kubernetes/backup' / (name + '.py'))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-online = load('online')
+spec = importlib.util.spec_from_file_location('online', ROOT / 'kubernetes/backup/online.py')
+online = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(online)
 
 
 class PostgresDiagnostics(unittest.TestCase):
@@ -340,7 +332,6 @@ class ResticCopy(unittest.TestCase):
             restic(remote, 'init')
             restic(local, 'backup', '--host', 'homelab', '--tag', 'data,opencloud', str(source))
             snapshot = json.loads(restic(local, 'snapshots', '--json'))[0]['id']
-            # K8up's stdin backup and the helper's copy share the remote repository.
             with subprocess.Popen(['restic', '-r', str(remote), 'backup', '--stdin', '--stdin-filename', '/homelab-capture.json', '--host', 'homelab', '--tag', 'opencloud'], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as stream:
                 try:
                     restic(remote, 'copy', '--from-repo', str(local), snapshot)

@@ -2,7 +2,6 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "automerge": false,
-  "pinDigests": false,
   "prConcurrentLimit": 0,
   "timezone": "Asia/Seoul",
   "major": {
@@ -70,11 +69,6 @@
     {
       "matchDepNames": ["k8up", "k8up-io/k8up"],
       "groupName": "k8up"
-    },
-    {
-      "description": "Review application and cluster upgrades before Flux applies them",
-      "matchUpdateTypes": ["major", "minor", "patch"],
-      "automerge": false
     },
     {
       "matchManagers": ["github-actions", "mise"],
