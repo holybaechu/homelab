@@ -1,0 +1,143 @@
+# Temporary: recovers the lost Talos OpenTofu state. Remove right after download.
+apiVersion: talos.dev/v1alpha1
+kind: ServiceAccount
+metadata:
+  name: talos-recovery
+spec:
+  roles: [os:admin]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: talos-recovery
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: talos-recovery
+  template:
+    metadata:
+      labels:
+        app: talos-recovery
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: fetch
+          image: ghcr.io/siderolabs/talosctl:${TALOS_VERSION}
+          args:
+            - --talosconfig=/var/run/secrets/talos.dev/config
+            - --endpoints=${NODE_IP}
+            - --nodes=${NODE_IP}
+            - cp
+            - /system/state/config.yaml
+            - /work
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: talos
+              mountPath: /var/run/secrets/talos.dev
+              readOnly: true
+            - name: work
+              mountPath: /work
+            - name: tmp
+              mountPath: /tmp
+        - name: encrypt
+          image: alpine/openssl:3.5.9
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              set -o pipefail
+              test -n "$(ls -A /work)"
+              tar -C /work -czf - . | openssl cms -encrypt -binary -aes-256-gcm \
+                -recip /keys/recipient.pem -keyopt rsa_padding_mode:oaep \
+                -outform DER -out /www/bundle.cms
+              rm -rf /work/*
+          securityContext: *restricted
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: www
+              mountPath: /www
+            - name: recipient
+              mountPath: /keys
+              readOnly: true
+      containers:
+        - name: serve
+          image: docker.io/library/busybox:1.38.0
+          command: [httpd, -f, -p, '8080', -h, /www]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: http
+          securityContext: *restricted
+          volumeMounts:
+            - name: www
+              mountPath: /www
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: talos
+          secret:
+            secretName: talos-recovery
+            defaultMode: 0440
+        - name: recipient
+          configMap:
+            name: talos-recovery-recipient
+        - name: work
+          emptyDir:
+            medium: Memory
+        - name: www
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: talos-recovery
+spec:
+  selector:
+    app: talos-recovery
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: talos-recovery
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`recovery.${DOMAIN}`)
+      kind: Rule
+      middlewares:
+        - name: tailnet-only
+          namespace: traefik
+      services:
+        - name: talos-recovery
+          port: 8080
+  tls: {}
