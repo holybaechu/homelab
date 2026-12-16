@@ -87,16 +87,16 @@ jobs:
             export "$key=$value"
           done < <(yq -N -r '.data | to_entries | .[] | [.key, .value] | @tsv' kubernetes/clusters/homelab/{settings,onepassword}.yaml)
           mkdir -p "$RUNNER_TEMP/rendered"
-          for path in bootstrap clusters/homelab platform/controllers platform/onepassword platform/config identity apps access backup; do
-            if [[ "$path" == bootstrap ]]; then
-              kustomize build "$RUNNER_TEMP/bootstrap" >> "$RUNNER_TEMP/rendered/authored.yaml"
-            elif [[ "$path" == clusters/homelab ]]; then
-              kustomize build "kubernetes/$path" >> "$RUNNER_TEMP/rendered/authored.yaml"
-            else
-              kustomize build "kubernetes/$path" | flux envsubst --strict >> "$RUNNER_TEMP/rendered/authored.yaml"
-            fi
-            printf '\n---\n' >> "$RUNNER_TEMP/rendered/authored.yaml"
-          done
+          {
+            kustomize build "$RUNNER_TEMP/bootstrap"
+            printf '\n---\n'
+            kustomize build kubernetes/clusters/homelab
+            printf '\n---\n'
+            for path in platform/controllers platform/onepassword platform/config identity apps access backup; do
+              kustomize build "kubernetes/$path" | flux envsubst --strict
+              printf '\n---\n'
+            done
+          } > "$RUNNER_TEMP/rendered/authored.yaml"
       - name: Check local-path storage and credential safeguards
         run: |
           python3 -m pip install cryptography==50.0.2
