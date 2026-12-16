@@ -3,13 +3,11 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 # An app that exits without closing its connection leaves an empty WAL and shared memory behind.
@@ -33,14 +31,9 @@ online.capture(Path(sys.argv[2]), Path(sys.argv[3]), sys.stdout.buffer)
 '''
 
 
-def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / 'kubernetes/backup' / (name + '.py'))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-online = load('online')
+spec = importlib.util.spec_from_file_location('online', ROOT / 'kubernetes/backup/online.py')
+online = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(online)
 
 
 class PostgresDiagnostics(unittest.TestCase):
