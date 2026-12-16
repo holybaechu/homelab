@@ -4,10 +4,10 @@ A single-node Kubernetes cluster on Talos Linux that runs my self-hosted service
 
 ## Highlights
 
-- **Git is the source of truth.** OpenTofu manages the Talos node and the backup buckets; Flux reconciles everything under `kubernetes/`.
+- **Git is the source of truth.** OpenTofu manages the Talos node and the backup bucket; Flux reconciles everything under `kubernetes/`.
 - **Secure access.** Traefik and cert-manager serve HTTPS, Headscale (self-hosted Tailscale) provides remote access, and Authentik handles SSO.
 - **No secrets in Git.** 1Password Connect and the 1Password Operator supply credentials; the repository only stores references.
-- **Backups that are tested.** K8up (restic) backs up to Backblaze B2 and Scaleway. CI restores real SQLite and PostgreSQL 14/18 backups whenever the backup code changes.
+- **Backups that are tested.** K8up (restic) backs up to Backblaze B2. CI restores real SQLite and PostgreSQL 14/18 backups whenever the backup code changes.
 - **Checked on every change.** GitHub Actions validates the OpenTofu configs, Kubernetes and K8up schemas, and the Talos config. Renovate keeps versions current.
 
 ## Services
@@ -23,7 +23,7 @@ A single-node Kubernetes cluster on Talos Linux that runs my self-hosted service
 
 ```
 infra/talos/                  Talos node (OpenTofu)
-infra/backup/                 Backup buckets on Backblaze B2 and Scaleway (OpenTofu)
+infra/backup/                 Backup bucket on Backblaze B2 (OpenTofu)
 kubernetes/clusters/homelab/  Flux entry point and cluster-wide settings
 kubernetes/platform/          Controllers: Traefik, cert-manager, K8up, NVIDIA, local-path, 1Password
 kubernetes/identity/          Authentik and Headscale
