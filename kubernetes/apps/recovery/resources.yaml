@@ -9,7 +9,7 @@ spec:
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: talos-recovery
+  name: talos-recovery-config
 spec:
   replicas: 1
   serviceName: talos-recovery
@@ -30,15 +30,24 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: fetch
-          image: ghcr.io/siderolabs/talosctl:${TALOS_VERSION}
+        - name: recover
+          image: alpine/openssl:3.5.9
+          command: [/bin/sh, -ec]
           args:
-            - --talosconfig=/var/run/secrets/talos.dev/config
-            - --endpoints=${NODE_IP}
-            - --nodes=${NODE_IP}
-            - cp
-            - /system/state/config.yaml
-            - /work
+            - |
+              set -o pipefail
+              cd /tmp
+              wget -q -O talosctl https://github.com/siderolabs/talos/releases/download/v1.14.5/talosctl-linux-amd64
+              echo 'ff432b68986709e6b69c563a08a2ced4232d5196b0dccd6d2e783e9d714d7d7d  talosctl' | sha256sum -c -
+              chmod +x talosctl
+              ./talosctl --talosconfig=/var/run/secrets/talos.dev/config --endpoints=${NODE_IP} --nodes=${NODE_IP} \
+                get machineconfig -o yaml > /work/machineconfig.yaml
+              test -s /work/machineconfig.yaml
+              tar -C /work -czf - . | openssl cms -encrypt -binary -aes-256-gcm \
+                -recip /keys/recipient.pem -keyopt rsa_padding_mode:oaep \
+                -outform DER -out /www/bundle.cms
+              rm -rf /work/*
+              echo bundle ready
           env:
             - name: HOME
               value: /tmp
@@ -53,28 +62,13 @@ spec:
               readOnly: true
             - name: work
               mountPath: /work
-            - name: tmp
-              mountPath: /tmp
-        - name: encrypt
-          image: alpine/openssl:3.5.9
-          command: [/bin/sh, -ec]
-          args:
-            - |
-              set -o pipefail
-              test -n "$(ls -A /work)"
-              tar -C /work -czf - . | openssl cms -encrypt -binary -aes-256-gcm \
-                -recip /keys/recipient.pem -keyopt rsa_padding_mode:oaep \
-                -outform DER -out /www/bundle.cms
-              rm -rf /work/*
-          securityContext: *restricted
-          volumeMounts:
-            - name: work
-              mountPath: /work
             - name: www
               mountPath: /www
             - name: recipient
               mountPath: /keys
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       containers:
         - name: serve
           image: docker.io/library/busybox:1.38.0
@@ -161,7 +155,7 @@ metadata:
 rules:
   - apiGroups: ['']
     resources: [pods, pods/log]
-    resourceNames: [talos-recovery-0]
+    resourceNames: [talos-recovery-config-0]
     verbs: [get]
   - apiGroups: ['']
     resources: [events]
