@@ -47,7 +47,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: render-config
-          image: docker.io/mikefarah/yq:4.54.3
+          image: docker.io/mikefarah/yq:4.55.1
           command: [sh, -ec]
           args:
             - |
@@ -69,7 +69,7 @@ spec:
               mountPath: /config
       containers:
         - name: immich
-          image: ghcr.io/immich-app/immich-server:v3.3.5
+          image: ghcr.io/immich-app/immich-server:v3.4.2
           env:
             - name: TZ
               value: ${TIME_ZONE}
