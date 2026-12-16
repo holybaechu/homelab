@@ -82,9 +82,8 @@ def capture(source, recovery, output):
                 if path.is_symlink() or excluded(str(relative), patterns) or not path.is_file():
                     continue
                 with path.open('rb') as handle:
-                    sqlite = handle.read(16) == b'SQLite format 3\x00'
-                if not sqlite:
-                    continue
+                    if handle.read(16) != b'SQLite format 3\x00':
+                        continue
                 target = overlay / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 # A paged backup restarts every step on an idle WAL database read through read-only shared memory.
@@ -95,13 +94,12 @@ def capture(source, recovery, output):
                 shutil.copystat(path, target)
                 os.chown(target, path.stat().st_uid, path.stat().st_gid)
                 patterns.extend([str(relative), str(relative) + '-wal', str(relative) + '-shm'])
-        if recovery.exists():
-            shutil.copytree(recovery, temporary / 'recovery', ignore=lambda _, names: [n for n in names if n.startswith('.')])
         args = ['tar', '--xattrs', '--xattrs-include=*', '--acls', '--numeric-owner',
                 '--anchored', '--transform=s,^overlay/,,', '-cf', '-',
                 *['--exclude=' + p for p in patterns], '-C', str(source),
                 *sorted(p.name for p in source.iterdir()), '-C', str(temporary), 'overlay']
-        if (temporary / 'recovery').exists():
+        if recovery.exists():
+            shutil.copytree(recovery, temporary / 'recovery', ignore=lambda _, names: [n for n in names if n.startswith('.')])
             args.append('recovery')
         with subprocess.Popen(args, stdout=output, stderr=subprocess.DEVNULL, start_new_session=True) as producer:
             try:
@@ -115,9 +113,13 @@ def capture(source, recovery, output):
                     producer.wait()
 
 
+def interrupted(*_):
+    raise InterruptedError
+
+
 if __name__ == '__main__':
     os.umask(0o077)
-    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(InterruptedError()))
+    signal.signal(signal.SIGTERM, interrupted)
     try:
         capture(Path('/source'), Path('/recovery'), sys.stdout.buffer)
     except BaseException as error:
