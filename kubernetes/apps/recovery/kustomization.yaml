@@ -7,3 +7,6 @@ configMapGenerator:
   - name: talos-recovery-recipient
     files:
       - recipient.pem
+  - name: talos-recovery-status
+    files:
+      - status.py
