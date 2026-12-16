@@ -109,7 +109,6 @@ jobs:
           python3 tests/backup/k8up_schemas.py "$RUNNER_TEMP/k8up-chart/k8up" "$RUNNER_TEMP/k8up-schemas"
       - name: Validate native Kubernetes and K8up schemas
         run: |
-          # Other controllers retain their existing skips; K8up uses its exact released CRDs.
           kubeconform -strict -summary \
             -schema-location default -schema-location "$RUNNER_TEMP/k8up-schemas/{{.ResourceKind}}.json" \
             -kubernetes-version "$(yq -r '.data.KUBERNETES_VERSION | sub("^v", "")' kubernetes/clusters/homelab/settings.yaml)" \

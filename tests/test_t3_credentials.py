@@ -1,4 +1,3 @@
-"""Keep T3's shared Git identity and ingress behind their access boundaries."""
 import json
 from pathlib import Path
 import subprocess

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Stream selected files with SQLite's committed online snapshots overlaid."""
 from contextlib import closing, contextmanager
 import fnmatch
 import hashlib

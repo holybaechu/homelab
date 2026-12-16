@@ -10,7 +10,6 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-# An app that exits without closing its connection leaves an empty WAL and shared memory behind.
 LEAVE_SIDECARS = '''
 import os, sqlite3, sys
 app = sqlite3.connect(sys.argv[1])
@@ -333,7 +332,6 @@ class ResticCopy(unittest.TestCase):
             restic(remote, 'init')
             restic(local, 'backup', '--host', 'homelab', '--tag', 'data,opencloud', str(source))
             snapshot = json.loads(restic(local, 'snapshots', '--json'))[0]['id']
-            # K8up's stdin backup and the helper's copy share the remote repository.
             with subprocess.Popen(['restic', '-r', str(remote), 'backup', '--stdin', '--stdin-filename', '/homelab-capture.json', '--host', 'homelab', '--tag', 'opencloud'], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as stream:
                 try:
                     restic(remote, 'copy', '--from-repo', str(local), snapshot)

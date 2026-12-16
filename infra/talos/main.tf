@@ -64,7 +64,6 @@ locals {
     { name = "dns-udp", ports = [53], protocol = "udp", sources = local.pod_sources },
     { name = "talos-api", ports = [50000], protocol = "tcp", sources = local.pod_sources },
     { name = "kubernetes-api", ports = [6443], protocol = "tcp", sources = local.pod_sources },
-    # Only the node's reverse proxy and cluster pods may reach the HTTP backend directly.
     { name = "adguard-http", ports = [3000], protocol = "tcp", sources = [{ subnet = "${local.settings.NODE_IP}/32" }, { subnet = local.settings.POD_CIDR }] },
     { name = "kubelet", ports = [10250], protocol = "tcp", sources = local.pod_sources },
   ]
@@ -126,7 +125,6 @@ locals {
       apiVersion = "v1alpha1"
       kind       = "SysctlConfig"
       params = {
-        # Improve downloads over remote paths with variable latency or loss.
         "net.ipv4.tcp_congestion_control" = "bbr"
         # Required by the NVIDIA container runtime.
         "net.core.bpf_jit_harden"      = "1"
