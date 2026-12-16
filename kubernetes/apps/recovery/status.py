@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
 API = "https://kubernetes.default.svc/api/v1/namespaces/homelab"
-POD = "talos-recovery-0"
+POD = "talos-recovery-config-0"
 CONTEXT = ssl.create_default_context(cafile=f"{SA}/ca.crt")
 
 
@@ -36,7 +36,7 @@ def report():
             lines.append(f"event {event.get('reason')}: {event.get('message')}")
     except (ValueError, KeyError):
         lines.append("events: " + events)
-    for container in ("fetch", "encrypt"):
+    for container in ("recover",):
         lines.append(f"--- {container} log ---")
         lines.append(get(f"/pods/{POD}/log?container={container}&tailLines=40"))
     return "\n".join(lines) + "\n"
