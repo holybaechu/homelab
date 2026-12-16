@@ -7,13 +7,12 @@ spec:
   roles: [os:admin]
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: talos-recovery
 spec:
   replicas: 1
-  strategy:
-    type: Recreate
+  serviceName: talos-recovery
   selector:
     matchLabels:
       app: talos-recovery
@@ -132,6 +131,14 @@ metadata:
 spec:
   entryPoints: [websecure]
   routes:
+    - match: Host(`recovery.${DOMAIN}`) && Path(`/status`)
+      kind: Rule
+      middlewares:
+        - name: tailnet-only
+          namespace: traefik
+      services:
+        - name: talos-recovery-status
+          port: 8080
     - match: Host(`recovery.${DOMAIN}`)
       kind: Rule
       middlewares:
@@ -141,3 +148,96 @@ spec:
         - name: talos-recovery
           port: 8080
   tls: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: talos-recovery-status
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: talos-recovery-status
+rules:
+  - apiGroups: ['']
+    resources: [pods, pods/log]
+    resourceNames: [talos-recovery-0]
+    verbs: [get]
+  - apiGroups: ['']
+    resources: [events]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: talos-recovery-status
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: talos-recovery-status
+subjects:
+  - kind: ServiceAccount
+    name: talos-recovery-status
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: talos-recovery-status
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: talos-recovery-status
+  template:
+    metadata:
+      labels:
+        app: talos-recovery-status
+    spec:
+      serviceAccountName: talos-recovery-status
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: status
+          image: python:3.15.2-alpine3.23
+          command: [python3, /app/status.py]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: app
+              mountPath: /app
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 96Mi
+      volumes:
+        - name: app
+          configMap:
+            name: talos-recovery-status
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: talos-recovery-status
+spec:
+  selector:
+    app: talos-recovery-status
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
