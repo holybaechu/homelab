@@ -58,22 +58,14 @@ jobs:
             "$RUNNER_TEMP/provider-mirror" > "$RUNNER_TEMP/providers.tfrc"
           printf 'TF_CLI_CONFIG_FILE=%s\n' "$RUNNER_TEMP/providers.tfrc" >> "$GITHUB_ENV"
       - name: Validate OpenTofu configuration
-        env:
-          TF_DATA_DIR: ${{ runner.temp }}/tofu-providers
         run: |
           export TF_VAR_state_passphrase=$(openssl rand -hex 32)
-          printf 'TF_VAR_state_passphrase=%s\n' "$TF_VAR_state_passphrase" >> "$GITHUB_ENV"
-          tofu -chdir=infra/talos fmt -check
-          tofu -chdir=infra/talos init -backend=false -lockfile=readonly
-          tofu -chdir=infra/talos validate
-      - name: Validate backup cloud OpenTofu configuration
-        env:
-          TF_DATA_DIR: ${{ runner.temp }}/backup-cloud-providers
-        run: |
-          export TF_VAR_state_passphrase=$(openssl rand -hex 32)
-          tofu -chdir=infra/backup fmt -check
-          tofu -chdir=infra/backup init -backend=false -lockfile=readonly
-          tofu -chdir=infra/backup validate
+          for module in talos backup; do
+            export TF_DATA_DIR="$RUNNER_TEMP/tofu-$module"
+            tofu -chdir=infra/$module fmt -check
+            tofu -chdir=infra/$module init -backend=false -lockfile=readonly
+            tofu -chdir=infra/$module validate
+          done
       - name: Prepare official Flux bootstrap bundle
         env:
           GH_TOKEN: ${{ github.token }}
@@ -133,7 +125,7 @@ jobs:
           trap 'rm -rf "$fixture"' EXIT
           cp infra/talos/*.tf infra/talos/.terraform.lock.hcl "$module/"
           cp kubernetes/clusters/homelab/settings.yaml "$fixture/kubernetes/clusters/homelab/"
-          export TF_DATA_DIR="$fixture/providers"
+          export TF_DATA_DIR="$fixture/providers" TF_VAR_state_passphrase=$(openssl rand -hex 32)
           tofu -chdir="$module" init -lockfile=readonly -backend-config="path=$fixture/render.tfstate"
           tofu -chdir="$module" plan -refresh=false -target=data.talos_machine_configuration.node -out="$fixture/render.tfplan" > /dev/null
           tofu -chdir="$module" show -json "$fixture/render.tfplan" | jq -e '
