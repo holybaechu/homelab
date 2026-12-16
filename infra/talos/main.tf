@@ -54,11 +54,11 @@ locals {
   installer_image    = "factory.talos.dev/metal-installer/40b13a8d4f3202c7d7c95f0cc0fa5cecea2d480ea9f1f1dd3122395cd68f6e9d:${local.talos_version}"
   disk_match         = "'${local.settings.INSTALL_DISK_ID}' in disk.symlinks && disk.transport == 'sata'"
   networks           = [local.settings.LAN_CIDR, local.settings.POD_CIDR, local.settings.SERVICE_CIDR]
-  private_sources = [
+  pod_sources = [
     { subnet = local.settings.LAN_CIDR },
     { subnet = "100.64.0.0/10" },
+    { subnet = local.settings.POD_CIDR },
   ]
-  pod_sources = concat(local.private_sources, [{ subnet = local.settings.POD_CIDR }])
   firewall_rules = [
     { name = "dns-tcp", ports = [53], protocol = "tcp", sources = local.pod_sources },
     { name = "dns-udp", ports = [53], protocol = "udp", sources = local.pod_sources },
