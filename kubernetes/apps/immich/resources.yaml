@@ -69,7 +69,7 @@ spec:
               mountPath: /config
       containers:
         - name: immich
-          image: ghcr.io/immich-app/immich-server:v3.3.5
+          image: ghcr.io/immich-app/immich-server:v3.4.2
           env:
             - name: TZ
               value: ${TIME_ZONE}
