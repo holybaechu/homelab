@@ -26,7 +26,6 @@ spec:
       labels:
         app: immich-machine-learning
     spec:
-      runtimeClassName: nvidia
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:

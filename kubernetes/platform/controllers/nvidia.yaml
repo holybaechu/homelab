@@ -1,39 +1,33 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: nvidia-device-plugin
+  name: gpu-operator
   labels:
     pod-security.kubernetes.io/enforce: privileged
----
-apiVersion: node.k8s.io/v1
-kind: RuntimeClass
-metadata:
-  name: nvidia
-handler: nvidia
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
-  name: nvidia-device-plugin
+  name: nvidia
   namespace: flux-system
 spec:
   interval: 1h
-  url: https://nvidia.github.io/k8s-device-plugin
+  url: https://helm.ngc.nvidia.com/nvidia
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: nvidia-device-plugin
-  namespace: nvidia-device-plugin
+  name: gpu-operator
+  namespace: gpu-operator
 spec:
   interval: 1h
   chart:
     spec:
-      chart: nvidia-device-plugin
-      version: 0.20.2
+      chart: gpu-operator
+      version: v26.7.3
       sourceRef:
         kind: HelmRepository
-        name: nvidia-device-plugin
+        name: nvidia
         namespace: flux-system
   install:
     remediation:
@@ -42,30 +36,36 @@ spec:
     remediation:
       retries: 3
   values:
-    runtimeClassName: nvidia
-    # This single node has a verified RTX 3060; NFD is unnecessary here.
-    affinity: null
-    nodeSelector:
-      kubernetes.io/hostname: talos-homelab
-    resources:
-      requests:
-        cpu: 20m
-        memory: 64Mi
-      limits:
-        memory: 256Mi
-    config:
-      default: shared
-      map:
-        shared: |-
-          version: v1
-          flags:
-            migStrategy: none
-            failOnInitError: true
-          sharing:
-            timeSlicing:
-              renameByDefault: false
-              failRequestsGreaterThanOne: true
-              resources:
-                # Allow Immich server and ML to share the one physical GPU.
-                - name: nvidia.com/gpu
-                  replicas: 2
+    # The Talos system extensions provide the driver.
+    driver:
+      enabled: false
+    hostPaths:
+      driverInstallDir: /usr/local
+    toolkit:
+      enabled: true
+      installDir: /var/lib/nvidia
+    cdi:
+      enabled: true
+      nriPluginEnabled: true
+    dcgmExporter:
+      enabled: false
+    migManager:
+      enabled: false
+    devicePlugin:
+      config:
+        create: true
+        name: time-slicing
+        default: shared
+        data:
+          shared: |-
+            version: v1
+            flags:
+              migStrategy: none
+            sharing:
+              timeSlicing:
+                renameByDefault: false
+                failRequestsGreaterThanOne: true
+                resources:
+                  # Allow Immich server and ML to share the one physical GPU.
+                  - name: nvidia.com/gpu
+                    replicas: 2

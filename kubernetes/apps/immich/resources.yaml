@@ -29,7 +29,6 @@ spec:
       labels:
         app: immich
     spec:
-      runtimeClassName: nvidia
       automountServiceAccountToken: false
       # The immich Service would inject IMMICH_PORT as a URL instead of a number.
       enableServiceLinks: false
