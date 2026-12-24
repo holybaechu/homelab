@@ -13,7 +13,6 @@ import tempfile
 import time
 
 EXCLUDES = ['*/node_modules', '*/__pycache__', '*/.venv', '*/.cache']
-T3_EXCLUDES = ['t3-data/.npm', 't3-data/.local/share/mise/installs', 't3-data/server/logs']
 
 
 def excluded(name, patterns):
@@ -68,7 +67,7 @@ def open_sqlite(path, temporary):
 
 def capture(source, recovery, output):
     deadline = time.monotonic() + 3600
-    patterns = EXCLUDES + T3_EXCLUDES
+    patterns = list(EXCLUDES)
     with tempfile.TemporaryDirectory() as temporary:
         temporary = Path(temporary)
         overlay = temporary / 'overlay'
