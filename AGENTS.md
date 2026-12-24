@@ -34,8 +34,9 @@ readable scripts, and easy maintenance by one person.
   confirmation checks and `prevent_destroy` safeguards in `infra/talos/main.tf`.
 - Upgrade Talos with `scripts/talos-upgrade`, preferably from the LAN. Afterwards run
   `talosctl upgrade-k8s --to VERSION` if Kubernetes changed, then apply `infra/talos`.
-  A plain `talosctl upgrade` drains the tailnet gateway first, which can cut a remote
-  connection and strand the node; recover with `kubectl uncordon` from the LAN.
+  A plain `talosctl upgrade` drains the node before the reboot. The drain evicts the
+  tailnet gateway, which can cut a remote connection and leave the node cordoned.
+  To recover, run `kubectl uncordon talos-homelab` from the LAN.
 - Preserve existing encrypted OpenTofu state and its original 1Password passphrase.
   Keep state, plans, generated machine configuration, kubeconfig, and talosconfig
   outside Git. Never replace existing cluster secrets with fresh state to fix an error.
