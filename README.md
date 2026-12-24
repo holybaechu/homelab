@@ -31,6 +31,7 @@ kubernetes/apps/              Self-hosted applications
 kubernetes/backup/            Backup schedules and capture scripts
 tests/                        Backup, restore and policy tests
 scripts/talos-preflight       Safety checks before changing the node
+scripts/talos-upgrade         Upgrade the node to the Talos version in Git
 ```
 
 ## Tooling
