@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Upgrade the node to the Talos version in Git. All services go down while it reboots.
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+settings=$root/kubernetes/clusters/homelab/settings.yaml
+node=$(yq -r '.data.NODE_IP' "$settings")
+version=$(yq -r '.data.TALOS_VERSION' "$settings")
+installer=$(grep -oE 'factory\.talos\.dev/metal-installer/[0-9a-f]{64}' "$root/infra/talos/main.tf")
+flags=(--nodes "$node" --endpoints "$node")
+
+running=$(talosctl get version -o json "${flags[@]}" | jq -er '.spec.version')
+if [[ $running == "$version" ]]; then echo "Already on Talos $version"; exit 0; fi
+
+"$root/scripts/talos-preflight"
+read -rp "Upgrade Talos $running to $version and reboot $node? [y/N] " answer
+[[ $answer == y ]] || exit 1
+
+snapshot=$HOME/.local/state/homelab/etcd.snapshot
+(umask 077; mkdir -p "${snapshot%/*}"; talosctl etcd snapshot "$snapshot" "${flags[@]}")
+
+# talosctl drains from this machine before it requests the reboot. Draining a single node
+# only stops the tailnet gateway, which cuts a remote connection and strands the node cordoned.
+talosctl upgrade --image "$installer:$version" --drain=false "${flags[@]}"
