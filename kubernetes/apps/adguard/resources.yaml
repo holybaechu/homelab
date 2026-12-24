@@ -6,6 +6,9 @@ spec:
   secretName: adguard-tls
   dnsNames:
     - dns.${DOMAIN}
+  privateKey:
+    algorithm: ECDSA
+    size: 384
   issuerRef:
     kind: ClusterIssuer
     name: letsencrypt
