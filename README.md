@@ -16,7 +16,7 @@ A single-node Kubernetes cluster on Talos Linux that runs my self-hosted service
 | Photos & files | Immich, OpenCloud, Collabora |
 | Network | AdGuard Home, Cloudflare DDNS, Headscale |
 | Identity | Authentik |
-| Tools | Zipline, qBittorrent, T3 Code |
+| Tools | Zipline, qBittorrent |
 
 ## Repository layout
 

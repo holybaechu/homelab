@@ -99,7 +99,6 @@ jobs:
           } > "$RUNNER_TEMP/rendered/authored.yaml"
       - name: Check local-path storage and credential safeguards
         run: |
-          python3 -m pip install cryptography==50.0.2
           python3 -m unittest discover -s tests -v
       - name: Prepare exact released K8up CRD schemas
         run: |
