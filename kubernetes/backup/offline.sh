@@ -102,6 +102,8 @@ capture() {
   if [[ ! -e $repository/config ]]; then
     restic -r "$repository" init >/dev/null 2>&1
   fi
+  # A killed capture leaves its lock behind; this removes only stale locks.
+  restic -r "$repository" unlock >/dev/null 2>&1
   result=0
   restic -r "$repository" backup --host homelab --tag warmup $excludes $sources >/dev/null 2>&1 || result=$?
   [[ $result == 0 || $result == 3 ]] || return 1
