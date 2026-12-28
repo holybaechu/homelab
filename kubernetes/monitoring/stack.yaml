@@ -247,6 +247,65 @@ spec:
                     or 0 * homelab:flux_resource:observed
                   )
                   or on (customresource_kind, name) 0 * homelab:flux_resource:expected
+    alertmanager:
+      config:
+        route:
+          receiver: "null"
+          group_by: [alertname]
+          routes:
+            # A missing ping means the node, its internet or the alert pipeline is down.
+            - matchers: ['alertname = "Watchdog"']
+              receiver: healthchecks
+              group_wait: 0s
+              group_interval: 1m
+              repeat_interval: 5m
+            - matchers: ['severity = "critical"']
+              receiver: pushover-emergency
+              repeat_interval: 4h
+            - matchers: ['alertname =~ "Homelab.+"']
+              receiver: pushover
+              repeat_interval: 24h
+        receivers:
+          - name: "null"
+          - name: healthchecks
+            webhook_configs:
+              - url_file: /etc/alertmanager/alerting/healthchecks-ping-url
+                send_resolved: false
+          - name: pushover-emergency
+            pushover_configs:
+              - &pushover
+                user_key_file: /etc/alertmanager/alerting/pushover-user-key
+                token_file: /etc/alertmanager/alerting/pushover-api-token
+                title: '{{ .Status | toUpper }}: {{ .CommonLabels.alertname }}'
+                message: '{{ range .Alerts }}{{ or .Annotations.summary .Annotations.description }}{{ "\n" }}{{ end }}'
+                url: https://metrics.${DOMAIN}
+                url_title: Open Grafana
+                # Repeat every minute for an hour until acknowledged.
+                priority: '{{ if eq .Status "firing" }}2{{ else }}-1{{ end }}'
+                retry: 1m
+                expire: 1h
+          - name: pushover
+            pushover_configs:
+              - <<: *pushover
+                priority: '{{ if eq .Status "firing" }}0{{ else }}-1{{ end }}'
+      alertmanagerSpec:
+        volumes:
+          - name: alerting
+            projected:
+              sources:
+                - secret:
+                    name: pushover-connect
+                    items:
+                      - {key: user-key, path: pushover-user-key}
+                      - {key: api-token, path: pushover-api-token}
+                - secret:
+                    name: healthchecks-connect
+                    items:
+                      - {key: ping-url, path: healthchecks-ping-url}
+        volumeMounts:
+          - name: alerting
+            mountPath: /etc/alertmanager/alerting
+            readOnly: true
     prometheus-node-exporter:
       # Traefik already listens on port 9100 on the node.
       hostNetwork: false
