@@ -91,6 +91,15 @@ spec:
       targetPort: http
 ---
 apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ue-short-link
+spec:
+  redirectRegex:
+    regex: ^https?://.*
+    replacement: https://ue.${DOMAIN}/
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: ue
@@ -102,4 +111,12 @@ spec:
       services:
         - name: ue
           port: 8080
+    - match: Host(`l.${DOMAIN}`) && Path(`/U_E`)
+      kind: Rule
+      priority: 110
+      middlewares:
+        - name: ue-short-link
+      services:
+        - name: noop@internal
+          kind: TraefikService
   tls: {}

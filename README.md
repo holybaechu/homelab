@@ -30,9 +30,11 @@ at startup. Keep custom dashboards in Git because UI changes are ephemeral.
 
 ## File storage and recovery
 
-BoxBox uses the existing `opencloud-data` claim and the `b2-opencloud` backup schedule. Personal files live in `boxbox/personal`. Downloads, Public and Shared mount the original project directories read-only. qBittorrent still writes to Downloads and Public. The U_E shortlink in Zipline points to a view-only share of `Public/BMS/U_E`.
+BoxBox uses the existing `opencloud-data` claim and the `b2-opencloud` backup schedule. Personal files live in `boxbox/personal`. Downloads, Public and Shared mount the original project directories read-only. qBittorrent still writes to Downloads and Public.
 
-Before restoring, suspend the apps Flux Kustomization and stop BoxBox and qBittorrent. Restore the `opencloud-data` tree from the same offline snapshot, preserving UID and GID 1000. Restore `boxbox/state/shares.json` to keep share URLs. An older snapshot can revive revoked links and sessions. Review shares and rotate the BoxBox JWT secret in 1Password before restarting after a rollback. Resume Flux and verify sign-in and the U_E link.
+Traefik redirects [l.hchu.me/U_E](https://l.hchu.me/U_E) to the U_E mirror before Zipline handles other short links. The original view-only share remains available through its direct URL.
+
+Before restoring, suspend the apps Flux Kustomization and stop BoxBox, qBittorrent and the U_E mirror. Restore the `opencloud-data` tree from the same offline snapshot, preserving UID and GID 1000. Restore `boxbox/state/shares.json` to keep share URLs. An older snapshot can revive revoked links and sessions. Review shares and rotate the BoxBox JWT secret in 1Password before restarting after a rollback. Resume Flux and verify sign-in, the short link and a U_E download.
 
 The original personal files, `opencloud-config` and `collabora-proof-key` remain for rollback. Before reverting to OpenCloud, reconcile newer personal files and review the old public shares while ingress is disabled.
 
