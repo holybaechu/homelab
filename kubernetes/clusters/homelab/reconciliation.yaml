@@ -47,7 +47,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: controllers
+    - name: onepassword
   interval: 10m
   retryInterval: 1m
   timeout: 10m
