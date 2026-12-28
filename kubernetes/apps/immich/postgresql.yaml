@@ -13,8 +13,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: immich-postgresql
-  annotations:
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   strategy:
