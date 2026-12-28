@@ -1,0 +1,143 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: opencloud-config
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: opencloud-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 256Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boxbox
+  annotations:
+    secret.reloader.stakater.com/reload: boxbox-connect
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: boxbox
+  template:
+    metadata:
+      labels:
+        app: boxbox
+    spec:
+      automountServiceAccountToken: false
+      hostAliases:
+        - ip: ${NODE_IP}
+          hostnames:
+            - auth.${DOMAIN}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: boxbox
+          image: ghcr.io/jr4dh3y/boxbox:v0.5.0
+          command: [/app/server, -config, /config/config.yaml]
+          env:
+            - name: BOXBOX_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: boxbox-connect
+                  key: jwt-secret
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: files
+              mountPath: /data
+              subPath: boxbox/state
+            - name: files
+              mountPath: /files/personal
+              subPath: boxbox/personal
+            - name: files
+              mountPath: /files/downloads
+              subPath: ${OPENCLOUD_DOWNLOADS_SUBPATH}
+              readOnly: true
+            - name: files
+              mountPath: /files/public
+              subPath: ${OPENCLOUD_PUBLIC_SUBPATH}
+              readOnly: true
+            - name: files
+              mountPath: /files/shared
+              subPath: storage/users/projects/81fd7385-f2c7-4c46-a128-03faa6326d7c/shared-readonly
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp/boxbox
+      volumes:
+        - name: config
+          configMap:
+            name: boxbox-config
+        - name: files
+          persistentVolumeClaim:
+            claimName: opencloud-data
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boxbox
+spec:
+  selector:
+    app: boxbox
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: boxbox
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`cloud.${DOMAIN}`)
+      kind: Rule
+      services:
+        - name: boxbox
+          port: 8080
+  tls: {}

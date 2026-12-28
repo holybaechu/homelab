@@ -85,7 +85,7 @@ capture() {
   local targets sources excludes=''
   # Fixed source names below deliberately use shell word splitting.
   case $app in
-    opencloud) targets='opencloud qbittorrent'; sources='/source/opencloud-config /source/opencloud-data' ;;
+    opencloud) targets='boxbox qbittorrent'; sources='/source/opencloud-config /source/opencloud-data' ;;
     zipline) targets=zipline; sources='/source/zipline-data /source/zipline-uploads'; excludes='--exclude /source/zipline-uploads/.tmp' ;;
     *) return 1 ;;
   esac

@@ -3,7 +3,8 @@ kind: Kustomization
 namespace: homelab
 resources:
   - resources.yaml
+  - onepassword.yaml
 configMapGenerator:
-  - name: opencloud-csp
+  - name: boxbox-config
     files:
-      - csp.yaml
+      - config.yaml

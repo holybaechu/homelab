@@ -1,0 +1,27 @@
+host: 0.0.0.0
+port: 8080
+data_dir: /data
+public_url: https://cloud.${DOMAIN}
+trusted_proxies:
+  - ${POD_CIDR}
+oidc:
+  issuer_url: https://auth.${DOMAIN}/application/o/boxbox/
+  client_id: homelab-boxbox
+  redirect_url: https://cloud.${DOMAIN}/api/v1/auth/oidc/callback
+  provider_name: Authentik
+  disable_password_login: true
+  username_claim: sub
+  users:
+    - 7f0a21f5-2190-4c2f-8887-0164df3f3e0a
+mount_points:
+  - name: Personal
+    path: /files/personal
+  - name: Downloads
+    path: /files/downloads
+    read_only: true
+  - name: Public
+    path: /files/public
+    read_only: true
+  - name: Shared
+    path: /files/shared
+    read_only: true

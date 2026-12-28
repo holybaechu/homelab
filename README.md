@@ -6,11 +6,19 @@ OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux re
 
 | Area | Services |
 | --- | --- |
-| Photos and files | Immich, OpenCloud, Collabora |
+| Photos and files | Immich, BoxBox |
 | Network | AdGuard Home, Cloudflare DDNS, Headscale |
 | HTTPS and sign-in | Traefik, cert-manager, Authentik |
 | Tools | Zipline, qBittorrent |
 | Backups | K8up and restic |
+
+## File storage and recovery
+
+BoxBox uses the existing `opencloud-data` claim and the `b2-opencloud` backup schedule. Personal files live in `boxbox/personal`. Downloads, Public and Shared mount the original project directories read-only. qBittorrent still writes to Downloads and Public. The U_E shortlink in Zipline points to a view-only share of `Public/BMS/U_E`.
+
+Before restoring, suspend the apps Flux Kustomization and stop BoxBox and qBittorrent. Restore the `opencloud-data` tree from the same offline snapshot, preserving UID and GID 1000. Restore `boxbox/state/shares.json` to keep share URLs. An older snapshot can revive revoked links and sessions. Review shares and rotate the BoxBox JWT secret in 1Password before restarting after a rollback. Resume Flux and verify sign-in and the U_E link.
+
+The original personal files, `opencloud-config` and `collabora-proof-key` remain for rollback. Before reverting to OpenCloud, reconcile newer personal files and review the old public shares while ingress is disabled.
 
 ## Repository layout
 

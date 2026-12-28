@@ -18,7 +18,7 @@ rules:
     resources:
       - deployments
     resourceNames:
-      - opencloud
+      - boxbox
       - qbittorrent
       - zipline
       - backup-watchdog
@@ -31,7 +31,7 @@ rules:
     resources:
       - deployments/scale
     resourceNames:
-      - opencloud
+      - boxbox
       - qbittorrent
       - zipline
     verbs:
@@ -79,7 +79,7 @@ rules:
     resources:
       - deployments
     resourceNames:
-      - opencloud
+      - boxbox
       - qbittorrent
       - zipline
       - backup-watchdog
@@ -92,7 +92,7 @@ rules:
     resources:
       - deployments/scale
     resourceNames:
-      - opencloud
+      - boxbox
       - qbittorrent
       - zipline
     verbs:

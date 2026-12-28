@@ -273,7 +273,7 @@ date() { cat "$FIXTURE/now"; }
 
     def state(self):
         return dict(phase='resume', run='fixture', deadline=1100, valid=True, suspended=True,
-                    replicas=[['opencloud', 3], ['qbittorrent', 0]])
+                    replicas=[['boxbox', 3], ['qbittorrent', 0]])
 
     def test_restores_exact_replicas_and_preexisting_suspension(self):
         code, state, actions = self.recover(self.state())
@@ -305,7 +305,7 @@ date() { cat "$FIXTURE/now"; }
         code, state, _ = self.recover(self.state(), API_FAILURE='1')
         self.assertNotEqual(code, 0)
         self.assertEqual(state['phase'], 'recovering')
-        self.assertEqual(state['replicas'], [['opencloud', 3], ['qbittorrent', 0]])
+        self.assertEqual(state['replicas'], [['boxbox', 3], ['qbittorrent', 0]])
 
     def test_cas_conflict_prevents_any_restore_mutation(self):
         code, state, actions = self.recover(self.state(), CONFLICT='1')
