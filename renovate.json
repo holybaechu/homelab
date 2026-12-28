@@ -1,7 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "automerge": false,
   "prConcurrentLimit": 0,
   "timezone": "Asia/Seoul",
   "major": {
@@ -76,11 +75,6 @@
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "Routine CI tooling",
       "schedule": ["* 9-17 * * 6,0"]
-    },
-    {
-      "matchManagers": ["kubernetes"],
-      "matchPackageNames": ["nginx"],
-      "allowedVersions": "/^1\\.30\\.\\d+-alpine$/"
     }
   ]
 }
