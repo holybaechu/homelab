@@ -7,6 +7,10 @@ resources:
   - podconfigs.yaml
   - rbac.yaml
   - admission.yaml
+patches:
+  - path: schedule-policy.yaml
+    target:
+      kind: Schedule
 configMapGenerator:
   - name: backup-scripts
     namespace: homelab
