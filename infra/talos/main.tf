@@ -48,12 +48,11 @@ variable "bootstrap" {
 }
 
 locals {
-  settings           = yamldecode(file("${path.module}/../../kubernetes/clusters/homelab/settings.yaml")).data
-  talos_version      = local.settings.TALOS_VERSION
-  kubernetes_version = local.settings.KUBERNETES_VERSION
-  installer_image    = "${local.settings.TALOS_INSTALLER}:${local.talos_version}"
-  disk_match         = "'${local.settings.INSTALL_DISK_ID}' in disk.symlinks && disk.transport == 'sata'"
-  networks           = [local.settings.LAN_CIDR, local.settings.POD_CIDR, local.settings.SERVICE_CIDR]
+  settings        = yamldecode(file("${path.module}/../../kubernetes/clusters/homelab/settings.yaml")).data
+  talos_version   = local.settings.TALOS_VERSION
+  installer_image = "${local.settings.TALOS_INSTALLER}:${local.talos_version}"
+  disk_match      = "'${local.settings.INSTALL_DISK_ID}' in disk.symlinks && disk.transport == 'sata'"
+  networks        = [local.settings.LAN_CIDR, local.settings.POD_CIDR, local.settings.SERVICE_CIDR]
   pod_sources = [
     { subnet = local.settings.LAN_CIDR },
     { subnet = "100.64.0.0/10" },
@@ -196,7 +195,7 @@ data "talos_machine_configuration" "node" {
   machine_type       = "controlplane"
   machine_secrets    = talos_machine_secrets.cluster.machine_secrets
   talos_version      = local.talos_version
-  kubernetes_version = local.kubernetes_version
+  kubernetes_version = local.settings.KUBERNETES_VERSION
   config_patches     = local.config_patches
   lifecycle {
     precondition {
