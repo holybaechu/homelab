@@ -46,7 +46,7 @@ spec:
       token:
         name: onepassword-operator-token
         key: token
-      watchNamespace: [cert-manager, homelab, identity, networking]
+      watchNamespace: [cert-manager, homelab, identity, monitoring, networking]
       pollingInterval: 21600
       autoRestart: false
       resources:
