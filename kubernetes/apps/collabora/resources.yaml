@@ -40,6 +40,7 @@ spec:
             - |
               umask 077
               if [ ! -s /proof/proof_key ]; then
+                rm -f /proof/proof_key.tmp
                 openssl genrsa -traditional -out /proof/proof_key.tmp 4096
                 chmod 400 /proof/proof_key.tmp
                 mv /proof/proof_key.tmp /proof/proof_key
