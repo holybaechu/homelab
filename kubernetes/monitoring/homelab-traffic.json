@@ -1,0 +1,1399 @@
+{
+  "uid": "homelab-traffic",
+  "title": "Traffic & Performance",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "stat",
+      "id": 1,
+      "title": "Requests · all backends",
+      "description": "Estimated totals for the selected range. Includes automated probes. Unknown means Traefik is unreachable or there are too few samples.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(round(increase(homelab:traefik_requests_total{class=\"all\"}[$__range]))) and on() (max(up{job=\"homelab-traefik\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "Total",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "(sum(round(increase(homelab:traefik_requests_total{class=\"4xx\"}[$__range]))) and on() (max(up{job=\"homelab-traefik\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "4xx",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "(sum(round(increase(homelab:traefik_requests_total{class=\"5xx\"}[$__range]))) and on() (max(up{job=\"homelab-traefik\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "5xx",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "#97A3B7"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 22,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 2,
+      "title": "Traefik · selected range",
+      "description": "Bytes received and sent across all backends. Coverage is the share of expected 30-second scrapes that succeeded. Gaps can reduce totals.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(increase(traefik_service_requests_bytes_total{job=\"homelab-traefik\"}[$__range])) and on() (max(up{job=\"homelab-traefik\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "Received",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "(sum(increase(traefik_service_responses_bytes_total{job=\"homelab-traefik\"}[$__range])) and on() (max(up{job=\"homelab-traefik\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "Sent",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "clamp_max(100 * sum(sum_over_time(up{job=\"homelab-traefik\"}[$__range])) * 30 / $__range_s, 100) or on() vector(-1)",
+          "legendFormat": "Coverage",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "#97A3B7"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coverage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "red"
+                    },
+                    {
+                      "value": 90,
+                      "color": "orange"
+                    },
+                    {
+                      "value": 99,
+                      "color": "text"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 22,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "type": "table",
+      "id": 3,
+      "title": "Backends · selected range",
+      "description": "Select a backend to filter the charts. Includes automated probes. Requests rejected before routing are excluded. The percentage covers timed requests over 1.2 seconds. Long transfers can be normal. Idle means no timed requests in this range. In and Out show request and response bytes. Scroll right to see them on a phone.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 13,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "round(sum by (backend) (increase(homelab:traefik_requests_total{class=\"5xx\"}[$__range]))) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "5xx",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "round(sum by (backend) (increase(homelab:traefik_requests_total{class=\"4xx\"}[$__range]))) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "4xx",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "round(sum by (backend) (increase(homelab:traefik_requests_total{class=\"all\"}[$__range]))) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Total",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "(clamp(100 * (1 - sum by (backend) (increase(traefik_service_request_duration_seconds_bucket{job=\"homelab-traefik\",le=\"1.2\"}[$__range])) / (sum by (backend) (increase(traefik_service_request_duration_seconds_count{job=\"homelab-traefik\"}[$__range])) > 0)), 0, 100) or (-1 + 0 * (sum by (backend) (increase(traefik_service_request_duration_seconds_count{job=\"homelab-traefik\"}[$__range])) == 0))) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Over 1.2 s",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "E",
+          "expr": "sum by (backend) (increase(traefik_service_requests_bytes_total{job=\"homelab-traefik\"}[$__range])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Received",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "F",
+          "expr": "sum by (backend) (increase(traefik_service_responses_bytes_total{job=\"homelab-traefik\"}[$__range])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Sent",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 50
+          },
+          "noValue": "—",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Backend"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 98
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "authentik-server": {
+                        "text": "Authentik"
+                      },
+                      "ue": {
+                        "text": "U_E"
+                      },
+                      "qbittorrent": {
+                        "text": "qBittorrent"
+                      },
+                      "immich": {
+                        "text": "Immich"
+                      },
+                      "boxbox": {
+                        "text": "BoxBox"
+                      },
+                      "zipline": {
+                        "text": "Zipline"
+                      },
+                      "headscale": {
+                        "text": "Headscale"
+                      },
+                      "adguard": {
+                        "text": "AdGuard"
+                      },
+                      "grafana": {
+                        "text": "Grafana"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter charts by backend",
+                    "url": "/d/homelab-traffic?$${__url_time_range}&var-backend=$${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 52
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4xx"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": ">1.2 s"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "Idle",
+                        "color": "#97A3B7"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 67
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 68
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Out"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 72
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "frozenColumns": 1,
+        "sortBy": [
+          {
+            "displayName": "5xx",
+            "desc": true
+          },
+          {
+            "displayName": "Total",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "backend": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6
+            },
+            "renameByName": {
+              "backend": "Backend",
+              "Value #A": "5xx",
+              "Value #B": "4xx",
+              "Value #C": "Total",
+              "Value #D": ">1.2 s",
+              "Value #E": "In",
+              "Value #F": "Out"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": 7,
+      "title": "Service checks and TLS",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 13,
+        "y": 3,
+        "w": 11,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "min by (app) (homelab:app_check:state) + on (app) group_left (scope, namespace, workload) (0 * topk by (app) (1, timestamp(homelab:app_check:info)))",
+          "legendFormat": "Now",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "1000 * max by (app) (probe_duration_seconds{job=\"homelab-apps\"} and (up{job=\"homelab-apps\"} == 1) and (time() - timestamp(probe_duration_seconds{job=\"homelab-apps\"}) < 90))",
+          "legendFormat": "Time",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "min by (app) (clamp_min((probe_ssl_earliest_cert_expiry{job=\"homelab-apps\"} - time()) / 86400, 0) and (up{job=\"homelab-apps\"} == 1) and (time() - timestamp(probe_ssl_earliest_cert_expiry{job=\"homelab-apps\"}) < 90)) or (-1 * group by (app) (homelab:app_check:info{scope=~\"HTTPS.*\"})) or (-2 * group by (app) (homelab:app_check:info))",
+          "legendFormat": "TLS",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 56
+          },
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Service"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 103
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect workload",
+                    "url": "/d/a164a7f0339f99e89cea5cb47e9be617?from=$${__from}&to=$${__to}&var-namespace=$${__data.fields.namespace}&var-type=deployment&var-workload=$${__data.fields.workload}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "workload"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Now"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Unknown",
+                        "color": "#97A3B7"
+                      },
+                      "1": {
+                        "text": "Pass",
+                        "color": "green"
+                      },
+                      "-1": {
+                        "text": "Fail",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TLS"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "suffix: d"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "red"
+                    },
+                    {
+                      "value": 7,
+                      "color": "orange"
+                    },
+                    {
+                      "value": 21,
+                      "color": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "Unknown",
+                        "color": "#97A3B7"
+                      },
+                      "-2": {
+                        "text": "N/A",
+                        "color": "#97A3B7"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "frozenColumns": 1,
+        "sortBy": [
+          {
+            "displayName": "Now",
+            "desc": false
+          },
+          {
+            "displayName": "Service",
+            "desc": false
+          }
+        ]
+      },
+      "description": "Internal checks run every 30 seconds. HTTPS skips public DNS. TLS shows days until the earliest certificate expires. N/A means the check uses no TLS. Scroll right for scope or select a service to inspect its workload.",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "app": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "scope": 4
+            },
+            "renameByName": {
+              "app": "Service",
+              "Value #A": "Now",
+              "Value #B": "Time",
+              "Value #C": "TLS",
+              "scope": "Check scope"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 4,
+      "title": "Requests / min · $backend",
+      "description": "Average per minute over the query interval. Other includes WebSocket connections for which Traefik recorded code 0.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "60 * sum(rate(traefik_service_requests_total{job=\"homelab-traefik\",backend=~\"$backend\",code=~\"2..\"}[$__rate_interval])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "2xx",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "60 * sum(rate(traefik_service_requests_total{job=\"homelab-traefik\",backend=~\"$backend\",code=~\"3..\"}[$__rate_interval])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "3xx",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "60 * sum(rate(homelab:traefik_requests_total{backend=~\"$backend\",class=\"4xx\"}[$__rate_interval])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "4xx",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "60 * sum(rate(homelab:traefik_requests_total{backend=~\"$backend\",class=\"5xx\"}[$__rate_interval])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "5xx",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "E",
+          "expr": "60 * sum(rate(traefik_service_requests_total{job=\"homelab-traefik\",backend=~\"$backend\",code!~\"[2-5]..\"}[$__rate_interval])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Other",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 1,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 35,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisGridShow": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Other"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 5,
+      "title": "Slow requests · $backend",
+      "description": "Rolling percentage of timed requests over each threshold. Transfers can take several seconds. The groups overlap. Idle periods and missing samples leave gaps.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 15,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "clamp(100 * (1 - sum(rate(traefik_service_request_duration_seconds_bucket{job=\"homelab-traefik\",backend=~\"$backend\",le=\"1.2\"}[$__rate_interval])) / (sum(rate(traefik_service_request_duration_seconds_count{job=\"homelab-traefik\",backend=~\"$backend\"}[$__rate_interval])) > 0)), 0, 100) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Over 1.2 s",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "clamp(100 * (1 - sum(rate(traefik_service_request_duration_seconds_bucket{job=\"homelab-traefik\",backend=~\"$backend\",le=~\"5([.]0)?\"}[$__rate_interval])) / (sum(rate(traefik_service_request_duration_seconds_count{job=\"homelab-traefik\",backend=~\"$backend\"}[$__rate_interval])) > 0)), 0, 100) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Over 5 s",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisGridShow": true,
+            "axisSoftMax": 1
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Over 1.2 s"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Over 5 s"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 6,
+      "title": "Throughput · $backend",
+      "description": "Request and response bytes per second at the backend. This excludes traffic Traefik handles internally.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 15,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(traefik_service_requests_bytes_total{job=\"homelab-traefik\",backend=~\"$backend\"}[$__rate_interval])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Received",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(traefik_service_responses_bytes_total{job=\"homelab-traefik\",backend=~\"$backend\"}[$__rate_interval])) and on() (max(up{job=\"homelab-traefik\"}) == 1)",
+          "legendFormat": "Sent",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 1,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisGridShow": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Received"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sent"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Home",
+      "url": "/d/homelab-overview",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    },
+    {
+      "type": "link",
+      "title": "GitOps",
+      "url": "/d/homelab-gitops",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    },
+    {
+      "type": "link",
+      "title": "Storage",
+      "url": "/d/homelab-storage",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    },
+    {
+      "type": "link",
+      "title": "Alerts",
+      "url": "/alerting/list",
+      "icon": "external link",
+      "targetBlank": false
+    }
+  ],
+  "description": "Traefik backend traffic includes automated checks. Select a backend to filter the charts. The summary and tables always cover all services.",
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "backend",
+        "label": "Backend",
+        "description": "Filters the three charts. Tables and totals keep all backends in view.",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(homelab:traefik_requests_total{class=\"all\"}, backend)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  }
+}

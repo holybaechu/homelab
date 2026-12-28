@@ -1,0 +1,1630 @@
+{
+  "uid": "homelab-gitops",
+  "title": "GitOps & Deployments",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "stat",
+      "id": 1,
+      "title": "Flux source · main",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "label_replace(label_replace(label_replace((homelab:flux_resource:state{customresource_kind=\"GitRepository\",name=\"homelab\"} or on() vector(0)), \"commit\", \"Revision\", \"name\", \".*\"), \"sha\", \"$1\", \"revision\", \"main@sha1:([0-9a-f]{40})\"), \"commit\", \"$1\", \"sha\", \"([0-9a-f]{7}).*\")",
+          "legendFormat": "{{commit}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "round(sum(increase(gotk_reconcile_duration_seconds_count{kind=\"GitRepository\",name=\"homelab\"}[5m]) and on (job, instance) (up == 1))) or on() vector(-1)",
+          "legendFormat": "Syncs · 5m",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-3": {
+                        "text": "Failed",
+                        "color": "red"
+                      },
+                      "-2": {
+                        "text": "Behind",
+                        "color": "orange"
+                      },
+                      "-1": {
+                        "text": "Progressing",
+                        "color": "blue"
+                      },
+                      "0": {
+                        "text": "Unknown",
+                        "color": "#97A3B7"
+                      },
+                      "1": {
+                        "text": "Suspended",
+                        "color": "yellow"
+                      },
+                      "2": {
+                        "text": "Ready",
+                        "color": "green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Syncs · 5m"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "Unknown",
+                        "color": "#97A3B7"
+                      },
+                      "0": {
+                        "text": "0",
+                        "color": "orange"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^[0-9a-f]{7}$/"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open commit on GitHub",
+                    "url": "https://github.com/holybaechu/homelab/commit/$${__field.labels.sha}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 22,
+          "titleSize": 13
+        },
+        "wideLayout": false
+      },
+      "description": "Select the fetched revision to open GitHub. Syncs estimates GitRepository reconciliations in the last five minutes, including retries. Flux checks main every minute. A ready revision can be stale when syncs stop."
+    },
+    {
+      "type": "stat",
+      "id": 2,
+      "title": "Flux resources",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(homelab:flux_resource:state == bool -3) and on() count(homelab:flux_resource:state != 0)) or on() vector(-1)",
+          "legendFormat": "Failed",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "(sum(homelab:flux_resource:state == bool -2) and on() count(homelab:flux_resource:state != 0)) or on() vector(-1)",
+          "legendFormat": "Behind",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(homelab:flux_resource:state == bool 0) or on() vector(-1)",
+          "legendFormat": "Unknown",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "#97A3B7"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Behind"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "orange"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "#97A3B7"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 22,
+          "titleSize": 13
+        },
+        "wideLayout": false
+      },
+      "description": "Includes the Git source, Kustomizations and Helm releases. Behind compares each applied revision with the source Flux fetched. Progress and suspensions appear in the tables."
+    },
+    {
+      "type": "stat",
+      "id": 3,
+      "title": "Deployments",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(max by (namespace, deployment) (kube_deployment_status_replicas_available) < bool (max by (namespace, deployment) (kube_deployment_spec_replicas) > 0)) and on() (max(up{job=\"kube-state-metrics\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "Down",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "(sum(changes(kube_deployment_metadata_generation[$__range]) and (count_over_time(kube_deployment_metadata_generation[$__range]) >= 2)) and on() (max(up{job=\"kube-state-metrics\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "Changes",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "(round(sum(sum by (namespace, workload) (increase(kube_pod_container_status_restarts_total[$__range]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{workload_type=\"deployment\"}[$__range]))))) and on() (max(up{job=\"kube-state-metrics\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "Restarts",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "#97A3B7"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Down"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Restarts"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "orange"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 22,
+          "titleSize": 13
+        },
+        "wideLayout": false
+      },
+      "description": "Down counts deployments below desired availability now. Changes and container restarts cover the selected range, including changes to replica counts."
+    },
+    {
+      "type": "table",
+      "id": 4,
+      "title": "Kustomizations",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (name, commit, sha, reason) (label_replace(label_replace(homelab:flux_resource:state{customresource_kind=\"Kustomization\"}, \"sha\", \"$1\", \"revision\", \"main@sha1:([0-9a-f]{40})\"), \"commit\", \"$1\", \"sha\", \"([0-9a-f]{7}).*\"))",
+          "legendFormat": "State",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 76
+          },
+          "noValue": "Unknown"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Layer"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 142
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-3": {
+                        "text": "Failed",
+                        "color": "red"
+                      },
+                      "-2": {
+                        "text": "Behind",
+                        "color": "orange"
+                      },
+                      "-1": {
+                        "text": "Progressing",
+                        "color": "blue"
+                      },
+                      "0": {
+                        "text": "Unknown",
+                        "color": "#97A3B7"
+                      },
+                      "1": {
+                        "text": "Suspended",
+                        "color": "yellow"
+                      },
+                      "2": {
+                        "text": "Ready",
+                        "color": "green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Applied"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 93
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open commit on GitHub",
+                    "url": "https://github.com/holybaechu/homelab/commit/$${__data.fields.SHA}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SHA"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ReconciliationSucceeded": {
+                        "text": "Reconciled"
+                      },
+                      "UpgradeSucceeded": {
+                        "text": "Upgraded"
+                      },
+                      "InstallSucceeded": {
+                        "text": "Installed"
+                      },
+                      "RollbackSucceeded": {
+                        "text": "Rolled back"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "State",
+            "desc": false
+          },
+          {
+            "displayName": "Layer",
+            "desc": false
+          }
+        ],
+        "frozenColumns": 1
+      },
+      "description": "Applied links to the last revision Flux applied successfully. Scroll right on a phone for the Ready condition reason.",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "name": 0,
+              "Value": 1,
+              "commit": 2,
+              "reason": 3,
+              "sha": 4
+            },
+            "renameByName": {
+              "name": "Layer",
+              "Value": "State",
+              "commit": "Applied",
+              "reason": "Reason",
+              "sha": "SHA"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": 5,
+      "title": "Helm releases",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (name, version, reason) (homelab:flux_resource:state{customresource_kind=\"HelmRelease\"})",
+          "legendFormat": "State",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 76
+          },
+          "noValue": "Unknown"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Release"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 153
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "onepassword-injector": {
+                        "text": "1Password Injector"
+                      },
+                      "onepassword-connect": {
+                        "text": "1Password Connect"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 98
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-3": {
+                        "text": "Failed",
+                        "color": "red"
+                      },
+                      "-2": {
+                        "text": "Behind",
+                        "color": "orange"
+                      },
+                      "-1": {
+                        "text": "Progressing",
+                        "color": "blue"
+                      },
+                      "0": {
+                        "text": "Unknown",
+                        "color": "#97A3B7"
+                      },
+                      "1": {
+                        "text": "Suspended",
+                        "color": "yellow"
+                      },
+                      "2": {
+                        "text": "Ready",
+                        "color": "green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Version"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 89
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ReconciliationSucceeded": {
+                        "text": "Reconciled"
+                      },
+                      "UpgradeSucceeded": {
+                        "text": "Upgraded"
+                      },
+                      "InstallSucceeded": {
+                        "text": "Installed"
+                      },
+                      "RollbackSucceeded": {
+                        "text": "Rolled back"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "State",
+            "desc": false
+          },
+          {
+            "displayName": "Release",
+            "desc": false
+          }
+        ],
+        "frozenColumns": 1
+      },
+      "description": "Version comes from Helm deployment history. Scroll right on a phone for the Ready condition reason.",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "name": 0,
+              "Value": 1,
+              "version": 2,
+              "reason": 3
+            },
+            "renameByName": {
+              "name": "Release",
+              "Value": "State",
+              "version": "Version",
+              "reason": "Reason"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "id": 7,
+      "title": "Deployment changes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 14,
+        "h": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (namespace, workload) (label_replace(max by (namespace, deployment) (kube_deployment_status_replicas_available) >= bool (max by (namespace, deployment) (kube_deployment_spec_replicas) > 0), \"workload\", \"$1\", \"deployment\", \"(.+)\")) and on() (max(up{job=\"kube-state-metrics\"}) == 1)",
+          "legendFormat": "Ready",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "round(sum by (namespace, workload) (increase(kube_pod_container_status_restarts_total[$__range]) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (max_over_time(namespace_workload_pod:kube_pod_owner:relabel{workload_type=\"deployment\"}[$__range])))) and on() (max(up{job=\"kube-state-metrics\"}) == 1)",
+          "legendFormat": "Restarts",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum by (namespace, workload) (label_replace(changes(kube_deployment_metadata_generation[$__range]) and (count_over_time(kube_deployment_metadata_generation[$__range]) >= 2), \"workload\", \"$1\", \"deployment\", \"(.+)\")) and on() (max(up{job=\"kube-state-metrics\"}) == 1)",
+          "legendFormat": "Changes",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "max by (namespace, workload) (time() - label_replace(max by (namespace, owner_name) (kube_replicaset_created * on (namespace, replicaset, instance) group_left (owner_name) kube_replicaset_owner{owner_kind=\"Deployment\",owner_is_controller=\"true\"}), \"workload\", \"$1\", \"owner_name\", \"(.+)\")) and on() (max(up{job=\"kube-state-metrics\"}) == 1)",
+          "legendFormat": "Newest RS",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 56
+          },
+          "noValue": "Unknown"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Deployment"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workload",
+                    "url": "/d/a164a7f0339f99e89cea5cb47e9be617?from=$${__from}&to=$${__to}&var-namespace=$${__data.fields.Namespace}&var-type=deployment&var-workload=$${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "monitoring-kube-state-metrics": {
+                        "text": "kube-state-metrics"
+                      },
+                      "monitoring-kube-prometheus-operator": {
+                        "text": "Prometheus Operator"
+                      },
+                      "gpu-operator-node-feature-discovery-gc": {
+                        "text": "Node feature GC"
+                      },
+                      "gpu-operator-node-feature-discovery-master": {
+                        "text": "Node feature master"
+                      },
+                      "onepassword-connect-operator": {
+                        "text": "1Password Operator"
+                      },
+                      "immich-machine-learning": {
+                        "text": "Immich ML"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Ready",
+                        "color": "green"
+                      },
+                      "0": {
+                        "text": "Down",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Restarts"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "orange"
+                    },
+                    {
+                      "value": 4,
+                      "color": "red"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Changes"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Newest RS"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 94
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "enablePagination": true,
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "State",
+            "desc": false
+          },
+          {
+            "displayName": "Restarts",
+            "desc": true
+          },
+          {
+            "displayName": "Changes",
+            "desc": true
+          },
+          {
+            "displayName": "Newest RS",
+            "desc": false
+          }
+        ],
+        "frozenColumns": 1
+      },
+      "description": "Select a deployment to inspect its workload and namespace. Scroll right on a phone for generation changes, including scaling, and newest ReplicaSet age. Rollbacks may reuse an older ReplicaSet. Restarts are estimated from pod counters.",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "indexByName": {
+              "workload": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "namespace": 5
+            },
+            "renameByName": {
+              "workload": "Deployment",
+              "Value #A": "State",
+              "Value #B": "Restarts",
+              "Value #C": "Changes",
+              "Value #D": "Newest RS",
+              "namespace": "Namespace"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 8,
+      "title": "Mean sync time · rolling hour",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 14,
+        "w": 10,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (kind) (increase(gotk_reconcile_duration_seconds_sum{kind=~\"GitRepository|Kustomization|HelmRelease\"}[1h]) and on (job, instance) (up == 1)) / (sum by (kind) (increase(gotk_reconcile_duration_seconds_count{kind=~\"GitRepository|Kustomization|HelmRelease\"}[1h]) and on (job, instance) (up == 1)) > 0)",
+          "legendFormat": "{{kind}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "interval": "30s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Rolling mean per reconciliation by resource kind. Intervals with no reconciliations have no duration."
+    },
+    {
+      "type": "timeseries",
+      "id": 9,
+      "title": "Sync errors · rolling hour",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 20,
+        "w": 10,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "round(sum by (controller) (increase(controller_runtime_reconcile_total{controller=~\"gitrepository|kustomization|helmrelease\",result=\"error\"}[1h]) and on (job, instance) (up == 1)))",
+          "legendFormat": "{{controller}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "interval": "30s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "axisSoftMax": 1
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gitrepository"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "GitRepository"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kustomization"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kustomization"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "helmrelease"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "HelmRelease"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Estimated controller errors over the preceding hour. A later successful retry can leave an error visible here while the resource is ready."
+    },
+    {
+      "type": "state-timeline",
+      "id": 6,
+      "title": "Flux history",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "min by (name) (min_over_time(homelab:flux_resource:state{customresource_kind=\"GitRepository\",name=\"homelab\"}[$__interval]))",
+          "legendFormat": "Git · main",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "interval": "30s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "min by (name) (min_over_time(homelab:flux_resource:state{customresource_kind=\"Kustomization\"}[$__interval]))",
+          "legendFormat": "Layer · {{name}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "interval": "30s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "min by (name) (min_over_time(homelab:flux_resource:state{customresource_kind=\"HelmRelease\"}[$__interval]))",
+          "legendFormat": "Helm · {{name}}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "interval": "30s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": -2,
+                "color": "orange"
+              },
+              {
+                "value": -1,
+                "color": "blue"
+              },
+              {
+                "value": 0,
+                "color": "#97A3B7"
+              },
+              {
+                "value": 1,
+                "color": "yellow"
+              },
+              {
+                "value": 2,
+                "color": "green"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-3": {
+                  "text": "Failed",
+                  "color": "red"
+                },
+                "-2": {
+                  "text": "Behind",
+                  "color": "orange"
+                },
+                "-1": {
+                  "text": "Progressing",
+                  "color": "blue"
+                },
+                "0": {
+                  "text": "Unknown",
+                  "color": "#97A3B7"
+                },
+                "1": {
+                  "text": "Suspended",
+                  "color": "yellow"
+                },
+                "2": {
+                  "text": "Ready",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 82,
+            "lineWidth": 0,
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Helm · onepassword-injector"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Helm · 1P Injector"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Helm · onepassword-connect"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Helm · 1P Connect"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mergeValues": true,
+        "rowHeight": 0.71,
+        "showValue": "never",
+        "alignValue": "center",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "labelWidth": 180
+      },
+      "description": "The lowest recorded state in each interval gives failures priority. Grey means unknown. Gaps indicate no samples. Changes between scrapes may be missed."
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Home",
+      "url": "/d/homelab-overview",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    },
+    {
+      "type": "link",
+      "title": "Traffic",
+      "url": "/d/homelab-traffic",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    },
+    {
+      "type": "link",
+      "title": "Storage",
+      "url": "/d/homelab-storage",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    },
+    {
+      "type": "link",
+      "title": "Alerts",
+      "url": "/alerting/list",
+      "icon": "external link",
+      "targetBlank": false
+    }
+  ],
+  "description": "Compare Flux’s fetched commit with applied revisions, inspect releases and trace changes to Kubernetes deployments."
+}

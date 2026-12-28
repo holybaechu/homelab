@@ -66,9 +66,6 @@ spec:
                 labels: {app: U_E, scope: HTTPS · Mirror title, namespace: homelab, workload: ue}
               - record: homelab:app_check:info
                 expr: vector(1)
-                labels: {app: U_E link, scope: 302 · U_E redirect, namespace: traefik, workload: traefik}
-              - record: homelab:app_check:info
-                expr: vector(1)
                 labels: {app: qBittorrent, scope: Internal · VueTorrent, namespace: homelab, workload: qbittorrent}
               - record: homelab:app_check:info
                 expr: vector(1)
@@ -169,6 +166,87 @@ spec:
                 annotations:
                   summary: 'Review the backup and integrity check for {{ $labels.schedule }}'
                   description: 'A run failed, the daily backup or weekly check is overdue, or its result is missing.'
+          - name: homelab.traffic
+            interval: 30s
+            rules:
+              - record: homelab:traefik_requests_total
+                labels: {class: all}
+                expr: |
+                  sum by (backend) (traefik_service_requests_total{job="homelab-traefik"})
+                  and on () (up{job="homelab-traefik"} == 1)
+              # Start error counters at zero before Traefik observes the first new status.
+              - record: homelab:traefik_requests_total
+                labels: {class: 4xx}
+                expr: |
+                  (sum by (backend) (traefik_service_requests_total{job="homelab-traefik",code=~"4.."})
+                  and on () (up{job="homelab-traefik"} == 1))
+                  or on (backend) 0 * sum by (backend) (homelab:traefik_requests_total{class="all"})
+              - record: homelab:traefik_requests_total
+                labels: {class: 5xx}
+                expr: |
+                  (sum by (backend) (traefik_service_requests_total{job="homelab-traefik",code=~"5.."})
+                  and on () (up{job="homelab-traefik"} == 1))
+                  or on (backend) 0 * sum by (backend) (homelab:traefik_requests_total{class="all"})
+          - name: homelab.flux
+            interval: 30s
+            rules:
+              # Keep missing resources visible even when kube-state-metrics is down.
+              - record: homelab:flux_resource:expected
+                labels: {customresource_kind: GitRepository, name: homelab}
+                expr: vector(1)
+              - record: homelab:flux_resource:expected
+                labels: {customresource_kind: Kustomization}
+                expr: |
+                  label_replace(vector(1), "name", "access", "", "")
+                  or label_replace(vector(1), "name", "apps", "", "")
+                  or label_replace(vector(1), "name", "backup", "", "")
+                  or label_replace(vector(1), "name", "controllers", "", "")
+                  or label_replace(vector(1), "name", "homelab", "", "")
+                  or label_replace(vector(1), "name", "identity", "", "")
+                  or label_replace(vector(1), "name", "monitoring", "", "")
+                  or label_replace(vector(1), "name", "onepassword", "", "")
+                  or label_replace(vector(1), "name", "platform-config", "", "")
+              - record: homelab:flux_resource:expected
+                labels: {customresource_kind: HelmRelease}
+                expr: |
+                  label_replace(vector(1), "name", "authentik", "", "")
+                  or label_replace(vector(1), "name", "cert-manager", "", "")
+                  or label_replace(vector(1), "name", "gpu-operator", "", "")
+                  or label_replace(vector(1), "name", "k8up", "", "")
+                  or label_replace(vector(1), "name", "monitoring", "", "")
+                  or label_replace(vector(1), "name", "onepassword-connect", "", "")
+                  or label_replace(vector(1), "name", "onepassword-injector", "", "")
+                  or label_replace(vector(1), "name", "reloader", "", "")
+                  or label_replace(vector(1), "name", "traefik", "", "")
+              - record: homelab:flux_resource:observed
+                expr: |
+                  group by (customresource_kind, name, revision, version, ready, reason, suspended, reconciling) (
+                    topk by (customresource_kind, name) (1,
+                      timestamp(homelab_flux_resource_info)
+                      and on (job, instance) (up{job="kube-state-metrics"} == 1)
+                    )
+                  )
+              # Lower states sort first and take priority in the history timeline.
+              # Ready 2, suspended 1, unknown 0, progressing -1, behind -2, failed -3.
+              - record: homelab:flux_resource:state
+                expr: |
+                  max by (customresource_kind, name, revision, version, reason) (
+                    homelab:flux_resource:observed{suspended="true"}
+                    or -1 * homelab:flux_resource:observed{reconciling="True"}
+                    or -3 * homelab:flux_resource:observed{ready="False"}
+                    or 2 * homelab:flux_resource:observed{customresource_kind="HelmRelease",ready="True"}
+                    or 2 * homelab:flux_resource:observed{customresource_kind="GitRepository",ready="True",revision!=""}
+                    or 2 * (
+                      homelab:flux_resource:observed{customresource_kind="Kustomization",ready="True",revision!=""}
+                      and on (revision) homelab:flux_resource:observed{customresource_kind="GitRepository",name="homelab",ready="True",suspended!="true",reconciling!="True"}
+                    )
+                    or (
+                      -2 * homelab:flux_resource:observed{customresource_kind="Kustomization",ready="True",revision!=""}
+                      and on () homelab:flux_resource:observed{customresource_kind="GitRepository",name="homelab",ready="True",revision!="",suspended!="true",reconciling!="True"}
+                    )
+                    or 0 * homelab:flux_resource:observed
+                  )
+                  or on (customresource_kind, name) 0 * homelab:flux_resource:expected
     prometheus-node-exporter:
       # Traefik already listens on port 9100 on the node.
       hostNetwork: false
@@ -179,6 +257,15 @@ spec:
         extraRules:
           - apiGroups: [k8up.io]
             resources: [backups, checks]
+            verbs: [list, watch]
+          - apiGroups: [source.toolkit.fluxcd.io]
+            resources: [gitrepositories]
+            verbs: [list, watch]
+          - apiGroups: [kustomize.toolkit.fluxcd.io]
+            resources: [kustomizations]
+            verbs: [list, watch]
+          - apiGroups: [helm.toolkit.fluxcd.io]
+            resources: [helmreleases]
             verbs: [list, watch]
       customResourceState:
         enabled: true
@@ -207,6 +294,33 @@ spec:
                 metricNamePrefix: homelab_check
                 labelsFromPath: *k8upLabels
                 metrics: *k8upMetrics
+              - groupVersionKind: {group: source.toolkit.fluxcd.io, version: v1, kind: GitRepository}
+                metricNamePrefix: homelab_flux
+                labelsFromPath:
+                  revision: [status, artifact, revision]
+                metrics: &fluxMetrics
+                  - name: resource_info
+                    help: Flux readiness and deployed revision or chart version.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          resource_namespace: [metadata, namespace]
+                          name: [metadata, name]
+                          suspended: [spec, suspend]
+                          ready: [status, conditions, "[type=Ready]", status]
+                          reason: [status, conditions, "[type=Ready]", reason]
+                          reconciling: [status, conditions, "[type=Reconciling]", status]
+              - groupVersionKind: {group: kustomize.toolkit.fluxcd.io, version: v1, kind: Kustomization}
+                metricNamePrefix: homelab_flux
+                labelsFromPath:
+                  revision: [status, lastAppliedRevision]
+                metrics: *fluxMetrics
+              - groupVersionKind: {group: helm.toolkit.fluxcd.io, version: v2, kind: HelmRelease}
+                metricNamePrefix: homelab_flux
+                labelsFromPath:
+                  version: [status, history, "0", chartVersion]
+                metrics: *fluxMetrics
     prometheus:
       serviceAccount:
         createTokenSecret: false
@@ -222,6 +336,20 @@ spec:
           endpoints:
             - port: gpu-metrics
       additionalPodMonitors:
+        - name: flux-controllers
+          namespaceSelector:
+            matchNames: [flux-system]
+          selector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [source-controller, kustomize-controller, helm-controller]
+          podMetricsEndpoints:
+            - port: http-prom
+              metricRelabelings:
+                - action: keep
+                  sourceLabels: [__name__, kind, controller]
+                  regex: gotk_reconcile_duration_seconds_(sum|count);(Kustomization|HelmRelease|GitRepository);|controller_runtime_reconcile_total;;(kustomization|helmrelease|gitrepository)
         - name: authentik-server
           namespaceSelector:
             matchNames: [identity]
@@ -258,13 +386,13 @@ spec:
         hostAliases:
           - ip: ${NODE_IP}
             hostnames:
+              - traefik-metrics.${DOMAIN}
               - photos.${DOMAIN}
               - cloud.${DOMAIN}
               - i.${DOMAIN}
               - vpn.${DOMAIN}
               - auth.${DOMAIN}
               - ue.${DOMAIN}
-              - l.${DOMAIN}
         volumes:
           - name: blackbox-config
             configMap:
@@ -288,6 +416,23 @@ spec:
                 mountPath: /etc/blackbox
                 readOnly: true
         additionalScrapeConfigs:
+          - job_name: homelab-traefik
+            scheme: https
+            follow_redirects: false
+            static_configs:
+              - targets: ["traefik-metrics.${DOMAIN}:443"]
+            metric_relabel_configs:
+              - action: keep
+                source_labels: [__name__]
+                regex: traefik_service_(requests_total|requests_bytes_total|responses_bytes_total|request_duration_seconds_(bucket|count))
+              # Keep the raw service to distinguish multiple routes to the same backend.
+              - source_labels: [service]
+                regex: (homelab|identity|networking|monitoring)-(.+)-[0-9a-f]+@kubernetescrd
+                target_label: backend
+                replacement: $2
+              - action: keep
+                source_labels: [backend]
+                regex: .+
           - job_name: homelab-apps
             metrics_path: /probe
             static_configs:
@@ -303,8 +448,6 @@ spec:
                 labels: {app: Authentik, __param_module: authentik}
               - targets: ["https://ue.${DOMAIN}/"]
                 labels: {app: U_E, __param_module: ue}
-              - targets: ["https://l.${DOMAIN}/U_E"]
-                labels: {app: U_E link, __param_module: ue_link}
               - targets: ["http://qbittorrent.homelab.svc.cluster.local:8080/"]
                 labels: {app: qBittorrent, __param_module: qbittorrent}
               - targets: ["http://immich-machine-learning.homelab.svc.cluster.local:3003/ping"]

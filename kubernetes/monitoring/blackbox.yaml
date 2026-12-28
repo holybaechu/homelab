@@ -33,14 +33,6 @@ modules:
     http:
       <<: *https
       fail_if_body_not_matches_regexp: ['<title>[^<]*U_E BMS Pack']
-  ue_link:
-    prober: http
-    http:
-      <<: *https
-      valid_status_codes: [302]
-      fail_if_header_not_matches:
-        - header: Location
-          regexp: '^\Qhttps://ue.${DOMAIN}/\E$'
   qbittorrent:
     prober: http
     http:

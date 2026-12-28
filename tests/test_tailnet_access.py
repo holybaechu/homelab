@@ -46,6 +46,16 @@ class TailnetAccessTests(unittest.TestCase):
             'user': ['authentik_core.user', ['username', 'holybaechu']],
             'group': None, 'policy': None}])
 
+    def test_traefik_metrics_require_a_pod_source_and_https(self):
+        spec = read_yaml('kubernetes/monitoring/traefik.yaml')['spec']
+        self.assertEqual(spec['entryPoints'], ['websecure'])
+        self.assertIn('tls', spec)
+        self.assertTrue(spec['routes'])
+        for route in spec['routes']:
+            self.assertCountEqual([part.strip() for part in route['match'].split('&&')], [
+                'Host(`traefik-metrics.${DOMAIN}`)', 'Path(`/metrics`)',
+                'Method(`GET`)', 'ClientIP(`${POD_CIDR}`)'])
+
     def test_only_member_devices_get_all_port_pod_access(self):
         policy = json.loads((ROOT / 'kubernetes/identity/headscale/policy.hujson').read_text())
         grants = [grant for grant in policy['grants']

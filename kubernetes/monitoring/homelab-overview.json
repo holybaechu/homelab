@@ -196,7 +196,7 @@
           "titleSize": 13
         }
       },
-      "description": "Ten checks every 30 seconds. Red means the endpoint failed. Unknown means the probe could not be collected or its sample expired."
+      "description": "Checks run every 30 seconds. Red means the endpoint failed. Unknown means the probe could not be collected or its sample expired."
     },
     {
       "type": "stat",
@@ -438,7 +438,7 @@
             "uid": "prometheus"
           },
           "refId": "C",
-          "expr": "sum by (app) (count_over_time(probe_success{job=\"homelab-apps\"}[24h]) - sum_over_time(probe_success{job=\"homelab-apps\"}[24h]))",
+          "expr": "sum by (app) (count_over_time(probe_success{job=\"homelab-apps\"}[24h]) - sum_over_time(probe_success{job=\"homelab-apps\"}[24h])) and on (app) homelab:app_check:info",
           "legendFormat": "Failed",
           "instant": true,
           "range": false,
@@ -450,7 +450,7 @@
             "uid": "prometheus"
           },
           "refId": "D",
-          "expr": "sum by (app) (count_over_time(probe_success{job=\"homelab-apps\"}[24h]))",
+          "expr": "sum by (app) (count_over_time(probe_success{job=\"homelab-apps\"}[24h])) and on (app) homelab:app_check:info",
           "legendFormat": "Samples",
           "instant": true,
           "range": false,
@@ -1106,7 +1106,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "min by (app) ((2 * min_over_time(probe_success{job=\"homelab-apps\"}[$__interval]) - 1) or min_over_time(homelab:app_check:state[$__interval]))",
+          "expr": "min by (app) ((2 * min_over_time(probe_success{job=\"homelab-apps\"}[$__interval]) - 1) or min_over_time(homelab:app_check:state[$__interval])) and on (app) homelab:app_check:info @ end()",
           "legendFormat": "{{app}}",
           "instant": false,
           "range": true,
@@ -1944,11 +1944,11 @@
                       "color": "orange"
                     },
                     {
-                      "value": 15,
+                      "value": 19,
                       "color": "green"
                     },
                     {
-                      "value": 16,
+                      "value": 20,
                       "color": "blue"
                     }
                   ]
@@ -1956,7 +1956,7 @@
               },
               {
                 "id": "unit",
-                "value": "suffix: / 15"
+                "value": "suffix: / 19"
               }
             ]
           },
@@ -2733,6 +2733,24 @@
     }
   ],
   "links": [
+    {
+      "type": "link",
+      "title": "Traffic",
+      "url": "/d/homelab-traffic",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "GitOps",
+      "url": "/d/homelab-gitops",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "Storage",
+      "url": "/d/homelab-storage",
+      "keepTime": true
+    },
     {
       "type": "link",
       "title": "Alerts",

@@ -22,6 +22,15 @@ seconds inside the cluster. HTTPS probes reach Traefik at the node IP. They
 skip public DNS and do not sign in or transfer files. **Unknown** means the
 probe result is missing or at least 90 seconds old.
 
+The links at the top keep the selected time range. Open a dashboard directly
+to use its default range.
+
+| Dashboard | Default | What to look for |
+| --- | --- | --- |
+| [Traffic & Performance](kubernetes/monitoring/homelab-traffic.json) | 24 hours | Select a backend to filter request rates, slow requests and throughput. Totals include probes and exclude requests rejected before routing. Check scrape coverage before comparing totals. |
+| [GitOps & Deployments](kubernetes/monitoring/homelab-gitops.json) | 7 days | Compare each layer with the revision Flux fetched from `main`. Follow a commit to GitHub or a deployment to its workload. Deployment changes include scaling. |
+| [Storage & Backups](kubernetes/monitoring/homelab-storage.json) | 14 days | Compare K8up results with disk usage. System (`/var`) and Data (`/var/mnt/homelab`) share one SSD. Local-path claims report requested capacity only. |
+
 Select a backup repository to see completed K8up runs and their ages in hours.
 The dashboard flags the last success as overdue after 26 hours for daily backups
 and 8 days for weekly integrity checks. A newer failure takes priority. Test a
@@ -29,9 +38,13 @@ restore to confirm recovery.
 
 When changing a check, update its [probe module](kubernetes/monitoring/blackbox.yaml),
 scrape target and matching `homelab:app_check:info` rule in the
-[monitoring stack](kubernetes/monitoring/stack.yaml). Update the expected K8up
-schedules in the stack when repositories change. Maintain the expected
-deployment and scrape counts in the dashboard.
+[monitoring stack](kubernetes/monitoring/stack.yaml). Keep the expected K8up
+schedules and Flux resources in the stack in sync with Git. Update the
+expected deployment and scrape counts on the overview when they change.
+
+Prometheus reaches [Traefik metrics](kubernetes/monitoring/traefik.yaml) over
+HTTPS through a pod host alias. Keep the route restricted to the pod CIDR.
+New charts accumulate history from the first scrape.
 
 Use Explore with the Prometheus data source for metrics and the Alertmanager
 data source for local alerts. Alertmanager sends no external notifications.

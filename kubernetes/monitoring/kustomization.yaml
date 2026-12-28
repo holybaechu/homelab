@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - stack.yaml
   - route.yaml
+  - traefik.yaml
 configMapGenerator:
   - name: blackbox-exporter
     namespace: monitoring
@@ -18,3 +19,6 @@ configMapGenerator:
         grafana_dashboard: "1"
     files:
       - homelab-overview.json
+      - homelab-traffic.json
+      - homelab-gitops.json
+      - homelab-storage.json
