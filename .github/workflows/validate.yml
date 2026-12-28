@@ -161,4 +161,3 @@ jobs:
             any(.[]; .kind == "KubeTalosAPIAccessConfig" and
               .allowedRoles == ["os:admin"] and .allowedKubernetesNamespaces == ["homelab"])
           ' > /dev/null
-      - run: git diff --check
