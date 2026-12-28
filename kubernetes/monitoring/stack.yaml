@@ -40,11 +40,173 @@ spec:
         AlertmanagerMembersInconsistent: true
         AlertmanagerConfigInconsistent: true
         AlertmanagerClusterFailedPeers: true
+    additionalPrometheusRulesMap:
+      homelab-applications:
+        groups:
+          - name: homelab.applications
+            interval: 15s
+            rules:
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: Immich, scope: HTTPS · API ping, namespace: homelab, workload: immich}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: BoxBox, scope: HTTPS · File health, namespace: homelab, workload: boxbox}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: Zipline, scope: HTTPS · Health, namespace: homelab, workload: zipline}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: Headscale, scope: HTTPS · Server health, namespace: identity, workload: headscale}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: Authentik, scope: HTTPS · OIDC issuer, namespace: identity, workload: authentik-server}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: U_E, scope: HTTPS · Mirror title, namespace: homelab, workload: ue}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: U_E link, scope: 302 · U_E redirect, namespace: traefik, workload: traefik}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: qBittorrent, scope: Internal · VueTorrent, namespace: homelab, workload: qbittorrent}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: Immich ML, scope: Internal · Worker ping, namespace: homelab, workload: immich-machine-learning}
+              - record: homelab:app_check:info
+                expr: vector(1)
+                labels: {app: AdGuard, scope: DNS · example.org A, namespace: networking, workload: adguard}
+              - record: homelab:app_check:state
+                expr: |
+                  min by (app) (
+                    (2 * probe_success{job="homelab-apps"} - 1)
+                    and (up{job="homelab-apps"} == 1)
+                    and (time() - timestamp(probe_success{job="homelab-apps"}) < 90)
+                  )
+                  or 0 * group by (app) (homelab:app_check:info)
+              - alert: HomelabAppCheckFailed
+                expr: homelab:app_check:state == -1
+                for: 3m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: '{{ $labels.app }} has failed its application check for three minutes'
+              - alert: HomelabAppCheckMissing
+                expr: homelab:app_check:state == 0
+                for: 5m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: 'No recent probe results for {{ $labels.app }}'
+              # A failed job or a 5xx can create the first series of its kind.
+              # Establish zero only after the corresponding exporter reports data.
+              - record: homelab:app_errors:sum
+                expr: |
+                  sum by (app_monitor) (
+                    {__name__=~"immich_jobs_.+_failed_total", app_monitor="immich"}
+                    or django_http_responses_total_by_status_view_method_total{app_monitor="authentik", view=~"authentik_providers_oauth2:.+", status=~"5.."}
+                  )
+                  or 0 * sum by (app_monitor) (
+                    {__name__=~"immich_(jobs|queues)_.+", app_monitor="immich"}
+                    or django_http_responses_total_by_status_view_method_total{app_monitor="authentik"}
+                  )
+              - alert: HomelabAppErrors
+                expr: increase(homelab:app_errors:sum[10m]) > 0
+                labels:
+                  severity: warning
+                annotations:
+                  summary: '{{ $labels.app_monitor }} reported errors in the last ten minutes'
+                  description: 'Check Immich job failures or Authentik OAuth 5xx responses, even when the endpoint passes.'
+              - alert: HomelabAppMetricsMissing
+                expr: |
+                  absent(homelab:app_errors:sum{app_monitor="authentik"})
+                  or absent(homelab:app_errors:sum{app_monitor="immich"})
+                for: 10m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: 'Missing application metrics from {{ $labels.app_monitor }}'
+          - name: homelab.backups
+            interval: 30s
+            rules:
+              - record: homelab:k8up_schedule:expected
+                expr: |
+                  label_replace(vector(1), "schedule", "b2-authentik", "", "")
+                  or label_replace(vector(1), "schedule", "b2-headscale", "", "")
+                  or label_replace(vector(1), "schedule", "b2-headscale-gateway", "", "")
+                  or label_replace(vector(1), "schedule", "b2-immich", "", "")
+                  or label_replace(vector(1), "schedule", "b2-opencloud", "", "")
+                  or label_replace(vector(1), "schedule", "b2-zipline", "", "")
+              - record: homelab:k8up_success_timestamp_seconds:max
+                expr: |
+                  max by (schedule, customresource_kind) (
+                    {__name__=~"homelab_(backup|check)_condition_timestamp_seconds", condition="Completed", status="True", reason="Succeeded"}
+                    and on (job, instance) (up == 1)
+                  ) and on (schedule) homelab:k8up_schedule:expected
+              - record: homelab:k8up_failure_timestamp_seconds:max
+                expr: |
+                  max by (schedule, customresource_kind) (
+                    {__name__=~"homelab_(backup|check)_condition_timestamp_seconds", reason="Failed"}
+                    and on (job, instance) (up == 1)
+                  ) and on (schedule) homelab:k8up_schedule:expected
+              - record: homelab:k8up_schedule:state
+                expr: |
+                  -2 * group by (schedule) (
+                    homelab:k8up_failure_timestamp_seconds:max
+                    unless (homelab:k8up_success_timestamp_seconds:max >= homelab:k8up_failure_timestamp_seconds:max)
+                  )
+                  or -1 * group by (schedule) (
+                    (time() - homelab:k8up_success_timestamp_seconds:max{customresource_kind="Backup"} > 26 * 3600)
+                    or (time() - homelab:k8up_success_timestamp_seconds:max{customresource_kind="Check"} > 8 * 86400)
+                  )
+                  or (count by (schedule) (homelab:k8up_success_timestamp_seconds:max) == 2) / 2
+                  or 0 * homelab:k8up_schedule:expected
+              - alert: HomelabBackupNeedsReview
+                expr: homelab:k8up_schedule:state <= 0
+                for: 10m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: 'Review the backup and integrity check for {{ $labels.schedule }}'
+                  description: 'A run failed, the daily backup or weekly check is overdue, or its result is missing.'
     prometheus-node-exporter:
       # Traefik already listens on port 9100 on the node.
       hostNetwork: false
       hostRootFsMount:
         mountPropagation: None
+    kube-state-metrics:
+      rbac:
+        extraRules:
+          - apiGroups: [k8up.io]
+            resources: [backups, checks]
+            verbs: [list, watch]
+      customResourceState:
+        enabled: true
+        config:
+          kind: CustomResourceStateMetrics
+          spec:
+            resources:
+              - groupVersionKind: {group: k8up.io, version: v1, kind: Backup}
+                metricNamePrefix: homelab_backup
+                labelsFromPath: &k8upLabels
+                  schedule: [metadata, labels, k8up.io/schedule-name]
+                  resource: [metadata, name]
+                metrics: &k8upMetrics
+                  - name: condition_timestamp_seconds
+                    help: Unix timestamp of the last K8up condition transition.
+                    each:
+                      type: Gauge
+                      gauge:
+                        path: [status, conditions]
+                        valueFrom: [lastTransitionTime]
+                        labelsFromPath:
+                          condition: [type]
+                          status: [status]
+                          reason: [reason]
+              - groupVersionKind: {group: k8up.io, version: v1, kind: Check}
+                metricNamePrefix: homelab_check
+                labelsFromPath: *k8upLabels
+                metrics: *k8upMetrics
     prometheus:
       serviceAccount:
         createTokenSecret: false
@@ -59,8 +221,103 @@ spec:
               app: nvidia-dcgm-exporter
           endpoints:
             - port: gpu-metrics
+      additionalPodMonitors:
+        - name: authentik-server
+          namespaceSelector:
+            matchNames: [identity]
+          selector:
+            matchLabels:
+              app.kubernetes.io/instance: authentik
+              app.kubernetes.io/component: server
+          podMetricsEndpoints:
+            - port: metrics
+              relabelings:
+                - targetLabel: app_monitor
+                  replacement: authentik
+              metricRelabelings:
+                - action: keep
+                  sourceLabels: [__name__, view]
+                  regex: django_http_responses_total_by_status_view_method_total;(health-ready|authentik_providers_oauth2:(authorize|token|userinfo))
+        - name: immich
+          namespaceSelector:
+            matchNames: [homelab]
+          selector:
+            matchLabels:
+              app: immich
+          podMetricsEndpoints:
+            - port: metrics
+              relabelings:
+                - targetLabel: app_monitor
+                  replacement: immich
+              metricRelabelings:
+                - action: keep
+                  sourceLabels: [__name__]
+                  regex: immich_jobs_.+_(success|failed|skipped)_total|immich_queues_.+_(active|started_total)
       prometheusSpec:
         scrapeInterval: 30s
+        hostAliases:
+          - ip: ${NODE_IP}
+            hostnames:
+              - photos.${DOMAIN}
+              - cloud.${DOMAIN}
+              - i.${DOMAIN}
+              - vpn.${DOMAIN}
+              - auth.${DOMAIN}
+              - ue.${DOMAIN}
+              - l.${DOMAIN}
+        volumes:
+          - name: blackbox-config
+            configMap:
+              name: blackbox-exporter
+        containers:
+          - name: blackbox-exporter
+            image: quay.io/prometheus/blackbox-exporter:v0.30.0
+            args:
+              - --config.file=/etc/blackbox/blackbox.yaml
+              - --config.enable-auto-reload
+              - --web.listen-address=127.0.0.1:9115
+              - --log.prober=warn
+              - --log.level=warn
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            volumeMounts:
+              - name: blackbox-config
+                mountPath: /etc/blackbox
+                readOnly: true
+        additionalScrapeConfigs:
+          - job_name: homelab-apps
+            metrics_path: /probe
+            static_configs:
+              - targets: ["https://photos.${DOMAIN}/api/server/ping"]
+                labels: {app: Immich, __param_module: immich}
+              - targets: ["https://cloud.${DOMAIN}/health"]
+                labels: {app: BoxBox, __param_module: boxbox}
+              - targets: ["https://i.${DOMAIN}/api/healthcheck"]
+                labels: {app: Zipline, __param_module: zipline}
+              - targets: ["https://vpn.${DOMAIN}/health"]
+                labels: {app: Headscale, __param_module: headscale}
+              - targets: ["https://auth.${DOMAIN}/application/o/grafana/.well-known/openid-configuration"]
+                labels: {app: Authentik, __param_module: authentik}
+              - targets: ["https://ue.${DOMAIN}/"]
+                labels: {app: U_E, __param_module: ue}
+              - targets: ["https://l.${DOMAIN}/U_E"]
+                labels: {app: U_E link, __param_module: ue_link}
+              - targets: ["http://qbittorrent.homelab.svc.cluster.local:8080/"]
+                labels: {app: qBittorrent, __param_module: qbittorrent}
+              - targets: ["http://immich-machine-learning.homelab.svc.cluster.local:3003/ping"]
+                labels: {app: Immich ML, __param_module: immich_ml}
+              - targets: ["${NODE_IP}:53"]
+                labels: {app: AdGuard, __param_module: adguard}
+            relabel_configs:
+              - source_labels: [__address__]
+                target_label: __param_target
+              - source_labels: [app]
+                target_label: instance
+              - target_label: __address__
+                replacement: 127.0.0.1:9115
         retention: 15d
         retentionSize: 30GB
         resources:

@@ -17,9 +17,21 @@ OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux re
 
 Connect to the tailnet and sign in to Grafana with the owner's Authentik account.
 Grafana opens [Homelab overview](kubernetes/monitoring/homelab-overview.json).
-Update the expected counts when you change the monitored deployments, scrape
-targets or backup schedules. Weekly integrity checks do not confirm when the
-last backup reached storage.
+Select a service to open its Kubernetes workload. The checks run every 30
+seconds inside the cluster. HTTPS probes reach Traefik at the node IP. They
+skip public DNS and do not sign in or transfer files. **Unknown** means the
+probe result is missing or at least 90 seconds old.
+
+Select a backup repository to see completed K8up runs and their ages in hours.
+The dashboard flags the last success as overdue after 26 hours for daily backups
+and 8 days for weekly integrity checks. A newer failure takes priority. Test a
+restore to confirm recovery.
+
+When changing a check, update its [probe module](kubernetes/monitoring/blackbox.yaml),
+scrape target and matching `homelab:app_check:info` rule in the
+[monitoring stack](kubernetes/monitoring/stack.yaml). Update the expected K8up
+schedules in the stack when repositories change. Maintain the expected
+deployment and scrape counts in the dashboard.
 
 Use Explore with the Prometheus data source for metrics and the Alertmanager
 data source for local alerts. Alertmanager sends no external notifications.

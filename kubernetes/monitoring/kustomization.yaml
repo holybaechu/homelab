@@ -4,6 +4,12 @@ resources:
   - stack.yaml
   - route.yaml
 configMapGenerator:
+  - name: blackbox-exporter
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+    files:
+      - blackbox.yaml
   - name: grafana-homelab-overview
     namespace: monitoring
     options:

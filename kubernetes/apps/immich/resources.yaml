@@ -73,6 +73,8 @@ spec:
               value: ${TIME_ZONE}
             - name: IMMICH_CONFIG_FILE
               value: /config/immich.json
+            - name: IMMICH_TELEMETRY_INCLUDE
+              value: job
             # The owner becomes the first admin through Authentik, not public signup.
             - name: IMMICH_ALLOW_SETUP
               value: "false"
@@ -105,6 +107,8 @@ spec:
           ports:
             - name: http
               containerPort: 2283
+            - name: metrics
+              containerPort: 8082
           startupProbe:
             httpGet:
               path: /api/server/ping

@@ -1,0 +1,64 @@
+modules:
+  immich:
+    prober: http
+    http:
+      <<: &https
+        preferred_ip_protocol: ip4
+        follow_redirects: false
+        valid_status_codes: [200]
+        fail_if_not_ssl: true
+      fail_if_body_not_matches_regexp: ['"res"\s*:\s*"pong"']
+  boxbox:
+    prober: http
+    http:
+      <<: *https
+      fail_if_body_not_matches_regexp: ['"status"\s*:\s*"ok"']
+  zipline:
+    prober: http
+    http:
+      <<: *https
+      fail_if_body_not_matches_regexp: ['"pass"\s*:\s*true\b']
+  headscale:
+    prober: http
+    http:
+      <<: *https
+      fail_if_body_not_matches_regexp: ['"status"\s*:\s*"pass"']
+  authentik:
+    prober: http
+    http:
+      <<: *https
+      fail_if_body_not_matches_regexp: ['"issuer"\s*:\s*"\Qhttps://auth.${DOMAIN}/application/o/grafana/\E"']
+  ue:
+    prober: http
+    http:
+      <<: *https
+      fail_if_body_not_matches_regexp: ['<title>[^<]*U_E BMS Pack']
+  ue_link:
+    prober: http
+    http:
+      <<: *https
+      valid_status_codes: [302]
+      fail_if_header_not_matches:
+        - header: Location
+          regexp: '^\Qhttps://ue.${DOMAIN}/\E$'
+  qbittorrent:
+    prober: http
+    http:
+      <<: &http
+        preferred_ip_protocol: ip4
+        follow_redirects: false
+        valid_status_codes: [200]
+      fail_if_body_not_matches_regexp: ['<title>[^<]*VueTorrent']
+  immich_ml:
+    prober: http
+    http:
+      <<: *http
+      fail_if_body_not_matches_regexp: ['^pong\s*$']
+  adguard:
+    prober: dns
+    dns:
+      query_name: example.org
+      query_type: A
+      valid_rcodes: [NOERROR]
+      validate_answer_rrs:
+        fail_if_none_matches_regexp: ['^example\.org\.\s+\d+\s+IN\s+A\s+[1-9]\d*(\.\d+){3}$']
