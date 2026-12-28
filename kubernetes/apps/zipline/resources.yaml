@@ -7,7 +7,6 @@ spec:
   storageClassName: local-path
   resources:
     requests:
-      # Required PVC bookkeeping; local-path grows with writes and enforces no quota.
       storage: 1Mi
 ---
 apiVersion: v1
@@ -19,7 +18,6 @@ spec:
   storageClassName: local-path
   resources:
     requests:
-      # Required PVC bookkeeping; local-path grows with writes and enforces no quota.
       storage: 1Mi
 ---
 apiVersion: apps/v1
@@ -203,7 +201,6 @@ spec:
       services:
         - name: zipline
           port: 3000
-    # Shortening defaults to the link domain; explicit domain choices still work.
     - match: >-
         (Host(`i.${DOMAIN}`) || Host(`l.${DOMAIN}`)) && Method(`POST`) &&
         Path(`/api/user/urls`) && !HeaderRegexp(`X-Zipline-Domain`, `.+`)

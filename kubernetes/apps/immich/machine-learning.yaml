@@ -7,7 +7,6 @@ spec:
   storageClassName: local-path
   resources:
     requests:
-      # Required PVC bookkeeping; local-path grows with writes and enforces no quota.
       storage: 1Mi
 ---
 apiVersion: apps/v1

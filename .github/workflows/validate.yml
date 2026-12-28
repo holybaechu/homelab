@@ -36,7 +36,6 @@ jobs:
           assets="$RUNNER_TEMP/talos-assets"
           mirror="$RUNNER_TEMP/provider-mirror/registry.opentofu.org/siderolabs/talos"
           mkdir -p "$assets" "$mirror"
-          # gh uses GitHub's asset API, avoiding the failing /releases/download edge route.
           gh release download "v$version" --repo siderolabs/terraform-provider-talos \
             --pattern "$package" --pattern "$sums" --pattern "$sums.sig" --dir "$assets"
           curl --fail --silent --show-error --location \
@@ -52,14 +51,22 @@ jobs:
           fi
           (cd "$assets" && sha256sum --check --ignore-missing "$sums")
           mv "$assets/$package" "$mirror/"
-          # OpenTofu independently checks this packed mirror against the unchanged lockfile.
-          # https://opentofu.org/docs/cli/config/config-file/#explicit-installation-method-configuration
-          printf 'provider_installation {\n  filesystem_mirror {\n    path = "%s"\n    include = ["registry.opentofu.org/siderolabs/talos"]\n  }\n  direct {\n    exclude = ["registry.opentofu.org/siderolabs/talos"]\n  }\n}\n' \
-            "$RUNNER_TEMP/provider-mirror" > "$RUNNER_TEMP/providers.tfrc"
+          cat > "$RUNNER_TEMP/providers.tfrc" <<EOF
+          provider_installation {
+            filesystem_mirror {
+              path    = "$RUNNER_TEMP/provider-mirror"
+              include = ["registry.opentofu.org/siderolabs/talos"]
+            }
+            direct {
+              exclude = ["registry.opentofu.org/siderolabs/talos"]
+            }
+          }
+          EOF
           printf 'TF_CLI_CONFIG_FILE=%s\n' "$RUNNER_TEMP/providers.tfrc" >> "$GITHUB_ENV"
       - name: Validate OpenTofu configuration
         run: |
-          export TF_VAR_state_passphrase=$(openssl rand -hex 32)
+          TF_VAR_state_passphrase=$(openssl rand -hex 32)
+          export TF_VAR_state_passphrase
           for module in talos backup; do
             export TF_DATA_DIR="$RUNNER_TEMP/tofu-$module"
             tofu -chdir=infra/$module fmt -check
@@ -77,7 +84,6 @@ jobs:
           while read -r resource; do
             [[ "$resource" == https://github.com/fluxcd/flux2/manifests/*"?ref=$version" ]]
           done < <(yq -r '.resources[]' "$bootstrap/kustomization.yaml")
-          # The release bundle is byte-identical to these upstream bases; keep the authored overlay.
           gh release download "$version" --repo fluxcd/flux2 --pattern manifests.tar.gz --dir "$bootstrap"
           tar -xzf "$bootstrap/manifests.tar.gz" -C "$bootstrap"
           yq -i '.resources |= map(sub(".*/", "") | sub("\\?ref=.*", ".yaml"))' "$bootstrap/kustomization.yaml"
@@ -87,13 +93,16 @@ jobs:
             export "$key=$value"
           done < <(yq -N -r '.data | to_entries | .[] | [.key, .value] | @tsv' kubernetes/clusters/homelab/{settings,onepassword}.yaml)
           mkdir -p "$RUNNER_TEMP/rendered"
+          cluster="$RUNNER_TEMP/rendered/cluster.yaml"
+          kustomize build kubernetes/clusters/homelab > "$cluster"
           {
             kustomize build "$RUNNER_TEMP/bootstrap"
             printf '\n---\n'
-            kustomize build kubernetes/clusters/homelab
+            cat "$cluster"
             printf '\n---\n'
-            for path in platform/controllers platform/onepassword platform/config identity apps access backup; do
-              kustomize build "kubernetes/$path" | flux envsubst --strict
+            yq -Ner 'select(.kind == "Kustomization") | .spec.path' "$cluster" |
+            while IFS= read -r path; do
+              kustomize build "$path" | flux envsubst --strict
               printf '\n---\n'
             done
           } > "$RUNNER_TEMP/rendered/authored.yaml"
@@ -123,7 +132,8 @@ jobs:
           trap 'rm -rf "$fixture"' EXIT
           cp infra/talos/*.tf infra/talos/.terraform.lock.hcl "$module/"
           cp kubernetes/clusters/homelab/settings.yaml "$fixture/kubernetes/clusters/homelab/"
-          export TF_DATA_DIR="$fixture/providers" TF_VAR_state_passphrase=$(openssl rand -hex 32)
+          TF_VAR_state_passphrase=$(openssl rand -hex 32)
+          export TF_DATA_DIR="$fixture/providers" TF_VAR_state_passphrase
           tofu -chdir="$module" init -lockfile=readonly -backend-config="path=$fixture/render.tfstate"
           tofu -chdir="$module" plan -refresh=false -target=data.talos_machine_configuration.node -out="$fixture/render.tfplan" > /dev/null
           tofu -chdir="$module" show -json "$fixture/render.tfplan" | jq -e '

@@ -1,14 +1,11 @@
-import importlib.util
 from pathlib import Path
+import runpy
 import tempfile
 import unittest
 
 
 APP = Path(__file__).parents[1] / "kubernetes/apps/qbittorrent"
-spec = importlib.util.spec_from_file_location("qbittorrent_merge", APP / "merge.py")
-assert spec is not None and spec.loader is not None
-qbittorrent = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(qbittorrent)
+merge_config = runpy.run_path(APP / "merge.py")["merge"]
 
 HASH = "@ByteArray(" + "A" * 22 + "==:" + "B" * 86 + "==)"
 
@@ -21,18 +18,18 @@ class QbittorrentConfigTests(unittest.TestCase):
         self.credentials = root / "credentials"
         self.credentials.mkdir()
         self.destination = root / "qBittorrent.conf"
-        self.destination.write_text("[Preferences]\nWebUI\\Port=9999\nWebUI\\Username=old\n"
+        self.destination.write_text("[Preferences]\nWebUI\\AuthSubnetWhitelistEnabled=true\nWebUI\\Username=old\n"
                                     "Downloads\\SavePath=/custom/\n")
 
     def merge(self, username, password_hash):
         (self.credentials / "username").write_text(username)
         (self.credentials / "password-hash").write_text(password_hash)
-        qbittorrent.merge(APP / "defaults.conf", APP / "managed.conf", self.credentials, self.destination)
+        merge_config(APP / "defaults.conf", APP / "managed.conf", self.credentials, self.destination)
         return self.destination.read_text().splitlines()
 
     def test_managed_settings_and_credentials_override_ui_edits(self):
         lines = self.merge("user-name.1", HASH)
-        self.assertIn("WebUI\\Port=8080", lines)
+        self.assertIn("WebUI\\AuthSubnetWhitelistEnabled=false", lines)
         self.assertIn("Downloads\\SavePath=/custom/", lines)
         self.assertIn("WebUI\\Username=user-name.1", lines)
         self.assertIn(f'WebUI\\Password_PBKDF2="{HASH}"', lines)

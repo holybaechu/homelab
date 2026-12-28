@@ -51,7 +51,7 @@ locals {
   settings           = yamldecode(file("${path.module}/../../kubernetes/clusters/homelab/settings.yaml")).data
   talos_version      = local.settings.TALOS_VERSION
   kubernetes_version = local.settings.KUBERNETES_VERSION
-  installer_image    = "factory.talos.dev/metal-installer/40b13a8d4f3202c7d7c95f0cc0fa5cecea2d480ea9f1f1dd3122395cd68f6e9d:${local.talos_version}"
+  installer_image    = "${local.settings.TALOS_INSTALLER}:${local.talos_version}"
   disk_match         = "'${local.settings.INSTALL_DISK_ID}' in disk.symlinks && disk.transport == 'sata'"
   networks           = [local.settings.LAN_CIDR, local.settings.POD_CIDR, local.settings.SERVICE_CIDR]
   pod_sources = [

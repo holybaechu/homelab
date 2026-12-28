@@ -13,7 +13,6 @@ def merge(defaults, managed, credentials, destination):
         raise ValueError("invalid PBKDF2 hash")
     config = configparser.RawConfigParser(strict=False)
     config.optionxform = str
-    # Defaults fill gaps; existing UI settings win; managed settings and credentials win last.
     for source in (defaults, destination, managed):
         if source == destination and not source.exists():
             continue

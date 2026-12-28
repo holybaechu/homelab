@@ -1,8 +1,8 @@
 from contextlib import closing
-import importlib.util
 import json
 import os
 from pathlib import Path
+import runpy
 import sqlite3
 import subprocess
 import sys
@@ -20,19 +20,15 @@ app.commit()
 app.execute('PRAGMA wal_checkpoint(TRUNCATE)')
 os._exit(0)
 '''
+ONLINE = ROOT / 'kubernetes/backup/online.py'
+capture = runpy.run_path(ONLINE)['capture']
 CAPTURE = '''
-import importlib.util, sys
+import sys
 from pathlib import Path
-spec = importlib.util.spec_from_file_location('online', sys.argv[1])
-online = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(online)
-online.capture(Path(sys.argv[2]), Path(sys.argv[3]), sys.stdout.buffer)
+from online import capture
+
+capture(Path(sys.argv[1]), Path(sys.argv[2]), sys.stdout.buffer)
 '''
-
-
-spec = importlib.util.spec_from_file_location('online', ROOT / 'kubernetes/backup/online.py')
-online = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(online)
 
 
 class PostgresDiagnostics(unittest.TestCase):
@@ -59,16 +55,16 @@ class OnlineCapture(unittest.TestCase):
     def test_dormant_wal_database_on_read_only_source(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            source = root / 'source'
+            source = root / 'headscale'
             source.mkdir()
-            db = source / 'state.db'
+            db = source / 'db.sqlite'
             with closing(sqlite3.connect(db)) as writer:
                 writer.execute('PRAGMA journal_mode=WAL')
                 writer.execute('CREATE TABLE messages (body TEXT)')
                 writer.execute("INSERT INTO messages VALUES ('checkpointed')")
                 writer.commit()
-            self.assertFalse((source / 'state.db-shm').exists())
-            self.assertFalse((source / 'state.db-wal').exists())
+            self.assertFalse((source / 'db.sqlite-shm').exists())
+            self.assertFalse((source / 'db.sqlite-wal').exists())
             source.chmod(0o555)
             try:
                 with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)) as reader:
@@ -78,46 +74,46 @@ class OnlineCapture(unittest.TestCase):
                               (sqlite3.SQLITE_CANTOPEN, sqlite3.SQLITE_READONLY_DIRECTORY))
                 archive = root / 'backup.tar'
                 with archive.open('wb') as output:
-                    online.capture(source, root / 'absent', output)
+                    capture(source, root / 'absent', output)
                 self.assertEqual(list(source.iterdir()), [db])
             finally:
                 source.chmod(0o755)
             restored = root / 'restored'
             restored.mkdir()
             subprocess.run(['tar', '-xf', str(archive), '-C', str(restored)], check=True)
-            with closing(sqlite3.connect(restored / 'state.db')) as reader:
+            (restored / 'headscale').chmod(0o755)
+            with closing(sqlite3.connect(restored / 'headscale/db.sqlite')) as reader:
                 self.assertEqual(reader.execute('SELECT body FROM messages').fetchall(), [('checkpointed',)])
 
     @unittest.skipIf(os.geteuid() == 0, 'requires enforced file permissions')
     def test_idle_wal_database_with_leftover_shared_memory(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            source = root / 'source'
+            source = root / 'headscale'
             source.mkdir()
-            subprocess.run([sys.executable, '-c', LEAVE_SIDECARS, str(source / 'state.db')], check=True)
-            self.assertEqual((source / 'state.db-wal').stat().st_size, 0)
-            for sidecar in ['state.db-wal', 'state.db-shm']:
+            subprocess.run([sys.executable, '-c', LEAVE_SIDECARS, str(source / 'db.sqlite')], check=True)
+            self.assertEqual((source / 'db.sqlite-wal').stat().st_size, 0)
+            for sidecar in ['db.sqlite-wal', 'db.sqlite-shm']:
                 (source / sidecar).chmod(0o444)
             source.chmod(0o555)
             archive = root / 'backup.tar'
             try:
                 with archive.open('wb') as output:
-                    subprocess.run([sys.executable, '-c', CAPTURE, str(ROOT / 'kubernetes/backup/online.py'),
-                                    str(source), str(root / 'absent')], stdout=output, check=True, timeout=60)
+                    subprocess.run([sys.executable, '-c', CAPTURE, str(source), str(root / 'absent')],
+                                   cwd=ONLINE.parent, stdout=output, check=True, timeout=60)
             finally:
                 source.chmod(0o755)
             restored = root / 'restored'
             restored.mkdir()
             subprocess.run(['tar', '-xf', str(archive), '-C', str(restored)], check=True)
-            with closing(sqlite3.connect(restored / 'state.db')) as reader:
+            (restored / 'headscale').chmod(0o755)
+            with closing(sqlite3.connect(restored / 'headscale/db.sqlite')) as reader:
                 self.assertEqual(reader.execute('SELECT count(*) FROM messages').fetchone(), (2000,))
 
     def test_committed_wal_recovery_keys_links_and_metadata(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            source = root / 'source'
-            source.mkdir()
-            volume = source / 'app-data'
+            volume = root / 'headscale'
             volume.mkdir()
             recovery = root / 'recovery'
             recovery.mkdir()
@@ -138,63 +134,96 @@ class OnlineCapture(unittest.TestCase):
             cache = volume / 'workspace' / 'node_modules'
             cache.mkdir()
             (cache / 'cache').write_text('omit')
-            with closing(sqlite3.connect(volume / 'state.db')) as writer:
+            with closing(sqlite3.connect(volume / 'db.sqlite')) as writer:
                 writer.execute('PRAGMA journal_mode=WAL')
                 writer.execute('PRAGMA wal_autocheckpoint=0')
                 writer.execute('CREATE TABLE messages (body TEXT)')
                 writer.commit()
                 writer.execute("INSERT INTO messages VALUES ('committed in WAL')")
                 writer.commit()
-                self.assertGreater((volume / 'state.db-wal').stat().st_size, 0)
+                self.assertGreater((volume / 'db.sqlite-wal').stat().st_size, 0)
                 archive = root / 'backup.tar'
                 with archive.open('wb') as output:
-                    online.capture(source, recovery, output)
+                    capture(volume, recovery, output)
             restored = root / 'restored'
             restored.mkdir()
             subprocess.run(['tar', '--xattrs', '--acls', '-xf', str(archive), '-C', str(restored)], check=True)
-            db = restored / 'app-data' / 'state.db'
+            db = restored / 'headscale' / 'db.sqlite'
             with closing(sqlite3.connect(db)) as connection:
                 self.assertEqual(connection.execute('PRAGMA integrity_check').fetchone(), ('ok',))
                 self.assertEqual(connection.execute('SELECT body FROM messages').fetchone(), ('committed in WAL',))
-            self.assertFalse(db.with_name('state.db-wal').exists())
+            self.assertFalse(db.with_name('db.sqlite-wal').exists())
             self.assertEqual((restored / 'recovery' / 'key').read_text(), 'synthetic-original-key')
             self.assertFalse((restored / 'recovery' / 'key').is_symlink())
             self.assertEqual((restored / 'recovery' / 'app' / 'key').read_text(), 'nested-original-key')
-            self.assertFalse((restored / 'app-data' / 'workspace' / 'node_modules').exists())
-            restored_file = restored / 'app-data' / 'workspace' / 'unpublished.txt'
+            self.assertFalse((restored / 'headscale' / 'workspace' / 'node_modules').exists())
+            restored_file = restored / 'headscale' / 'workspace' / 'unpublished.txt'
             self.assertEqual(restored_file.stat().st_mode & 0o777, 0o640)
             self.assertEqual(os.getxattr(restored_file, 'user.backup-fixture'), b'metadata')
             self.assertEqual(restored_file.stat().st_ino, (restored_file.parent / 'hardlink').stat().st_ino)
-            self.assertEqual(os.readlink(restored / 'app-data' / 'outside'), '/does-not-exist/private')
+            self.assertEqual(os.readlink(restored / 'headscale' / 'outside'), '/does-not-exist/private')
+
+    def test_gateway_archives_state_without_a_database(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            volume = root / 'headscale-gateway'
+            volume.mkdir()
+            (volume / 'tailscaled.state').write_bytes(b'gateway state')
+            archive = root / 'backup.tar'
+            with archive.open('wb') as output:
+                capture(volume, root / 'absent', output)
+            state = subprocess.check_output(['tar', '-xOf', archive, 'headscale-gateway/tailscaled.state'])
+            self.assertEqual(state, b'gateway state')
+
+    def test_missing_headscale_database_fails_before_streaming(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            volume = root / 'headscale'
+            volume.mkdir()
+            with (root / 'backup.tar').open('wb') as output:
+                with self.assertRaises(RuntimeError):
+                    capture(volume, root / 'absent', output)
+                self.assertEqual(output.tell(), 0)
 
     def test_corrupt_sqlite_fails_instead_of_streaming_raw_database(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            source = root / 'source'
+            source = root / 'headscale'
             source.mkdir()
-            (source / 'broken.db').write_bytes(b'SQLite format 3\0' + b'invalid' * 50)
+            (source / 'db.sqlite').write_bytes(b'SQLite format 3\0' + b'invalid' * 50)
             with (root / 'backup.tar').open('wb') as output:
                 with self.assertRaises(sqlite3.DatabaseError):
-                    online.capture(source, root / 'absent', output)
+                    capture(source, root / 'absent', output)
 
 
 KUBE_FIXTURE = r'''
-import json,os,sys
+import json
+import os
 from pathlib import Path
-p=Path(os.environ['FIXTURE']); args=sys.argv[1:]
-def read(): return json.loads((p/'object').read_text())
+import sys
+
+root = Path(os.environ['FIXTURE'])
+resource = root / 'object'
+args = sys.argv[1:]
+
 if 'get' in args:
- print(json.dumps(read()))
+    print(resource.read_text())
 elif 'replace' in args:
- value=json.load(sys.stdin); old=read()
- if os.environ.get('CONFLICT') or value['metadata']['resourceVersion'] != old['metadata']['resourceVersion']:sys.exit(1)
- value['metadata']['resourceVersion']=str(int(old['metadata']['resourceVersion'])+1)
- (p/'object').write_text(json.dumps(value))
+    value = json.load(sys.stdin)
+    version = json.loads(resource.read_text())['metadata']['resourceVersion']
+    if os.environ.get('CONFLICT') or value['metadata']['resourceVersion'] != version:
+        sys.exit(1)
+    value['metadata']['resourceVersion'] = str(int(version) + 1)
+    resource.write_text(json.dumps(value))
 elif 'scale' in args or 'patch' in args or 'rollout' in args:
- with (p/'actions').open('a') as handle:handle.write(json.dumps(args)+'\n')
- if os.environ.get('API_FAILURE'):sys.exit(1)
- if 'rollout' in args and os.environ.get('ROLLOUT_TIME'):(p/'now').write_text(os.environ['ROLLOUT_TIME'])
-else:sys.exit(2)
+    with (root / 'actions').open('a') as handle:
+        handle.write(json.dumps(args) + '\n')
+    if os.environ.get('API_FAILURE'):
+        sys.exit(1)
+    if 'rollout' in args and os.environ.get('ROLLOUT_TIME'):
+        (root / 'now').write_text(os.environ['ROLLOUT_TIME'])
+else:
+    sys.exit(2)
 '''
 
 

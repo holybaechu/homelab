@@ -15,7 +15,6 @@ spec:
     spec:
       containers:
         - name: local-path-provisioner
-          # Do not enable upstream's debug logging.
           command: [local-path-provisioner, start, --config, /etc/config/config.json]
           resources:
             requests:
@@ -30,7 +29,7 @@ metadata:
   name: local-path
   annotations:
     storageclass.kubernetes.io/is-default-class: "true"
-# Both retention safeguards are intentional; never inherit upstream's Delete/rm.
+# Local-path accepts storage requests but does not enforce a per-volume quota.
 reclaimPolicy: Retain
 ---
 apiVersion: v1

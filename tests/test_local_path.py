@@ -1,5 +1,3 @@
-"""Guard against destructive storage defaults when upgrading the upstream base."""
-
 import json
 from pathlib import Path
 import shlex
@@ -27,7 +25,6 @@ class LocalPathOverlayTest(unittest.TestCase):
         self.assertEqual(json.loads(config["config.json"])["nodePathMap"], [
             {"node": "DEFAULT_PATH_FOR_NON_LISTED_NODES", "paths": ["${DATA_PATH}"]},
         ])
-        # Allow harmless shell commands, not just the absence of upstream's `rm -rf`.
         for line in config["teardown"].splitlines():
             tokens = shlex.split(line, comments=True)
             if tokens:

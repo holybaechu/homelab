@@ -1,4 +1,3 @@
-"""Expose the pinned official chart's CRD schemas to kubeconform."""
 import json
 from pathlib import Path
 import subprocess

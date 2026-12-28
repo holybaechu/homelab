@@ -1,39 +1,37 @@
 # homelab
 
-A single-node Kubernetes cluster on Talos Linux that runs my self-hosted services 24/7. Everything from the node to the apps is declared in this repository: OpenTofu provisions the infrastructure and Flux keeps the cluster in sync with Git.
-
-## Highlights
-
-- **Secure access.** Traefik and cert-manager serve HTTPS, Headscale (self-hosted Tailscale) provides remote access, and Authentik handles SSO.
-- **No secrets in Git.** 1Password Connect and the 1Password Operator supply credentials; the repository only stores references.
-- **Backups that are tested.** K8up (restic) backs up to Backblaze B2. CI restores real SQLite and PostgreSQL 14/18 backups whenever the backup code changes.
-- **Checked on every change.** GitHub Actions validates the OpenTofu configs, Kubernetes and K8up schemas, and the Talos config. Renovate keeps versions current.
+OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux reconciles the Kubernetes workloads with Git. The repository stores 1Password references. Connect and the 1Password Operator supply credentials to workloads.
 
 ## Services
 
 | Area | Services |
 | --- | --- |
-| Photos & files | Immich, OpenCloud, Collabora |
+| Photos and files | Immich, OpenCloud, Collabora |
 | Network | AdGuard Home, Cloudflare DDNS, Headscale |
-| Identity | Authentik |
+| HTTPS and sign-in | Traefik, cert-manager, Authentik |
 | Tools | Zipline, qBittorrent |
+| Backups | K8up and restic |
 
 ## Repository layout
 
-```
-infra/talos/                  Talos node (OpenTofu)
-infra/backup/                 Backup bucket on Backblaze B2 (OpenTofu)
-kubernetes/clusters/homelab/  Flux entry point and cluster-wide settings
-kubernetes/platform/          Controllers: Traefik, cert-manager, K8up, NVIDIA, local-path, 1Password
-kubernetes/identity/          Authentik and Headscale
-kubernetes/access/            Tailnet gateway
-kubernetes/apps/              Self-hosted applications
-kubernetes/backup/            Backup schedules and capture scripts
-tests/                        Backup, restore and policy tests
-scripts/talos-preflight       Safety checks before changing the node
-scripts/talos-upgrade         Upgrade the node to the Talos version in Git
-```
+| Path | Contents |
+| --- | --- |
+| `infra/talos/` | Node configuration and disk safeguards |
+| `infra/backup/` | Backup bucket and runtime credentials |
+| `scripts/` | Talos disk preflight and upgrade commands |
+| `kubernetes/bootstrap/` | Flux controllers and strict substitution settings |
+| `kubernetes/clusters/homelab/` | Cluster settings, 1Password references, namespaces, chart sources, and [Flux dependencies](kubernetes/clusters/homelab/reconciliation.yaml) |
+| `kubernetes/platform/` | Controllers, storage, 1Password, certificates, and Traefik middleware |
+| `kubernetes/identity/` | Authentik and Headscale |
+| `kubernetes/access/` | Tailnet gateway |
+| `kubernetes/apps/` | Application workloads, configuration, and volume claims |
+| `kubernetes/backup/` | Backup schedules, capture scripts, and recovery watchdog |
+| `tests/` | Storage, access, application configuration, and backup tests |
 
-## Tooling
+## Validation
 
-Tool versions are pinned in `mise.toml`. See `AGENTS.md` for the conventions this repository follows.
+[Validate](.github/workflows/validate.yml) checks OpenTofu, renders the Flux layers, and validates native Kubernetes and K8up resources on pull requests and pushes to `main`. To render the Talos machine configuration in temporary state, run the workflow manually with `talos` enabled.
+
+[Backup](.github/workflows/backup.yml) tests admission policy, capture recovery, and restores with SQLite, restic, and PostgreSQL on pull requests that change backup manifests, scripts, tests, or the workflow.
+
+See [mise.toml](mise.toml) for pinned tools and [AGENTS.md](AGENTS.md) for repository conventions and node maintenance.

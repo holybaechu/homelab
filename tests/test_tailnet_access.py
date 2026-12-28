@@ -1,4 +1,3 @@
-"""Keep all-port Pod access behind Personal's Headscale admission boundary."""
 import json
 from pathlib import Path
 import subprocess

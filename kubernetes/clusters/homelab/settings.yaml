@@ -5,6 +5,7 @@ metadata:
   namespace: flux-system
 data:
   CLUSTER_NAME: homelab
+  TALOS_INSTALLER: factory.talos.dev/metal-installer/40b13a8d4f3202c7d7c95f0cc0fa5cecea2d480ea9f1f1dd3122395cd68f6e9d
   # renovate: datasource=github-releases depName=siderolabs/talos
   TALOS_VERSION: v1.15.0
   # renovate: datasource=github-releases depName=kubernetes/kubernetes

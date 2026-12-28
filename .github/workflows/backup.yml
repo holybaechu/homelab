@@ -26,16 +26,17 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Exercise SQLite WAL, capture recovery and real restic copy/restore
         run: python3 -m unittest discover -s tests/backup -v
-      - name: Exercise PostgreSQL 14 and 18 native capture and logical restore
+      - name: Test capture and restore with the deployed PostgreSQL images
+        shell: bash
         run: |
-          for image in ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0 postgres:18.7-trixie; do
-            name="backup-postgres-${image##*:}"
-            docker network create "$name"
-            docker run -d --name "$name" --network "$name" \
-              -e POSTGRES_HOST_AUTH_METHOD=trust "$image" > /dev/null
-            docker run --rm --network "$name" --entrypoint bash \
-              -v "$PWD:/repo:ro" "$image" /repo/tests/backup/postgres_restore.sh "$name"
-            docker rm -f "$name"
-            docker network rm "$name"
+          yq -Ner 'select(.spec.backupCommand == "sh /backup/postgres.sh") |
+            .spec.pod.spec.containers[] | select(.name == "capture") | .image' kubernetes/backup/captures.yaml |
+          while IFS= read -r image; do
+            server=$(docker run -d --network none -e POSTGRES_HOST_AUTH_METHOD=trust "$image")
+            trap 'docker rm -fv "$server"' EXIT
+            docker run --rm --network "container:$server" --entrypoint bash \
+              -v "$PWD:/repo:ro" "$image" /repo/tests/backup/postgres_restore.sh 127.0.0.1
+            docker rm -fv "$server"
+            trap - EXIT
           done
       - run: git diff --check

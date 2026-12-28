@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 from contextlib import closing, contextmanager
-import fnmatch
 import hashlib
 import os
 from pathlib import Path
@@ -13,10 +12,6 @@ import tempfile
 import time
 
 EXCLUDES = ['*/node_modules', '*/__pycache__', '*/.venv', '*/.cache']
-
-
-def excluded(name, patterns):
-    return any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns)
 
 
 def file_state(path):
@@ -65,40 +60,34 @@ def open_sqlite(path, temporary):
             yield source
 
 
-def capture(source, recovery, output):
+def capture(volume, recovery, output):
     deadline = time.monotonic() + 3600
-    patterns = list(EXCLUDES)
     with tempfile.TemporaryDirectory() as temporary:
         temporary = Path(temporary)
-        overlay = temporary / 'overlay'
-        overlay.mkdir()
-        for directory, dirs, files in os.walk(source, followlinks=False):
-            dirs[:] = [name for name in dirs if not excluded(str((Path(directory) / name).relative_to(source)), patterns)]
-            for name in files:
-                path = Path(directory) / name
-                relative = path.relative_to(source)
-                if path.is_symlink() or excluded(str(relative), patterns) or not path.is_file():
-                    continue
-                with path.open('rb') as handle:
-                    if handle.read(16) != b'SQLite format 3\x00':
-                        continue
-                target = overlay / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                # A paged backup restarts every step on an idle WAL database read through read-only shared memory.
-                with open_sqlite(path, temporary) as db, closing(sqlite3.connect(target)) as copy:
-                    db.backup(copy)
-                    if copy.execute('PRAGMA quick_check').fetchone() != ('ok',):
-                        raise RuntimeError('SQLite integrity check failed')
-                shutil.copystat(path, target)
-                os.chown(target, path.stat().st_uid, path.stat().st_gid)
-                patterns.extend([str(relative), str(relative) + '-wal', str(relative) + '-shm'])
         args = ['tar', '--xattrs', '--xattrs-include=*', '--acls', '--numeric-owner',
-                '--anchored', '--transform=s,^overlay/,,', '-cf', '-',
-                *['--exclude=' + p for p in patterns], '-C', str(source),
-                *sorted(p.name for p in source.iterdir()), '-C', str(temporary), 'overlay']
+                '--anchored', '-cf', '-', *['--exclude=' + p for p in EXCLUDES]]
+        if volume.name == 'headscale':
+            path = volume / 'db.sqlite'
+            if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
+                raise RuntimeError('Missing or invalid Headscale database')
+            target = temporary / 'snapshot'
+            # A paged backup restarts every step on an idle WAL database read through read-only shared memory.
+            with open_sqlite(path, temporary) as db, closing(sqlite3.connect(target)) as copy:
+                db.backup(copy)
+                if copy.execute('PRAGMA quick_check').fetchone() != ('ok',):
+                    raise RuntimeError('SQLite integrity check failed')
+            shutil.copystat(path, target)
+            os.chown(target, path.stat().st_uid, path.stat().st_gid)
+            args.extend(['--transform=flags=r;s,^snapshot$,headscale/db.sqlite,',
+                         '--exclude=headscale/db.sqlite',
+                         '--exclude=headscale/db.sqlite-wal', '--exclude=headscale/db.sqlite-shm',
+                         '-C', str(temporary), 'snapshot'])
+        elif volume.name != 'headscale-gateway':
+            raise ValueError('Unknown backup volume')
+        args.extend(['-C', str(volume.parent), volume.name])
         if recovery.exists():
             shutil.copytree(recovery, temporary / 'recovery', ignore=lambda _, names: [n for n in names if n.startswith('.')])
-            args.append('recovery')
+            args.extend(['-C', str(temporary), 'recovery'])
         with subprocess.Popen(args, stdout=output, stderr=subprocess.DEVNULL, start_new_session=True) as producer:
             try:
                 status = producer.wait(timeout=max(1, deadline - time.monotonic()))
@@ -119,7 +108,7 @@ if __name__ == '__main__':
     os.umask(0o077)
     signal.signal(signal.SIGTERM, interrupted)
     try:
-        capture(Path('/source'), Path('/recovery'), sys.stdout.buffer)
+        capture(Path(sys.argv[1]), Path('/recovery'), sys.stdout.buffer)
     except BaseException as error:
         detail = ''
         if isinstance(error, sqlite3.Error):

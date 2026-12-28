@@ -403,7 +403,7 @@ metadata:
   labels:
     backup.hchu.me/app: headscale
 spec:
-  backupCommand: python3 /backup/online.py
+  backupCommand: python3 /backup/online.py /source/headscale
   fileExtension: .tar
   pod:
     spec:
@@ -480,7 +480,7 @@ metadata:
   labels:
     backup.hchu.me/app: headscale-gateway
 spec:
-  backupCommand: python3 /backup/online.py
+  backupCommand: python3 /backup/online.py /source/headscale-gateway
   fileExtension: .tar
   pod:
     spec:

@@ -5,7 +5,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 settings=$root/kubernetes/clusters/homelab/settings.yaml
 node=$(yq -er '.data.NODE_IP' "$settings")
 version=$(yq -er '.data.TALOS_VERSION' "$settings")
-installer=$(grep -oE 'factory\.talos\.dev/metal-installer/[0-9a-f]{64}' "$root/infra/talos/main.tf")
+installer=$(yq -er '.data.TALOS_INSTALLER' "$settings")
 flags=(--nodes "$node" --endpoints "$node")
 
 running=$(talosctl get version -o json "${flags[@]}" | jq -er '.spec.version')
