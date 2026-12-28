@@ -91,7 +91,7 @@ spec:
         - name: repository
           secret:
             secretName: backup-b2-connect
-            defaultMode: 256
+            defaultMode: 0400
             items:
               - key: access-key-id
                 path: access-key-id
@@ -183,7 +183,7 @@ spec:
             readOnly: true
         - name: recovery
           projected:
-            defaultMode: 256
+            defaultMode: 0400
             sources:
               - secret:
                   name: immich-connect
@@ -276,7 +276,7 @@ spec:
             readOnly: true
         - name: recovery
           projected:
-            defaultMode: 256
+            defaultMode: 0400
             sources:
               - secret:
                   name: zipline-connect
@@ -293,7 +293,7 @@ spec:
         - name: repository
           secret:
             secretName: backup-b2-connect
-            defaultMode: 256
+            defaultMode: 0400
             items:
               - key: access-key-id
                 path: access-key-id
@@ -385,7 +385,7 @@ spec:
             readOnly: true
         - name: recovery
           projected:
-            defaultMode: 256
+            defaultMode: 0400
             sources:
               - secret:
                   name: authentik-connect
@@ -464,7 +464,7 @@ spec:
             readOnly: true
         - name: recovery
           projected:
-            defaultMode: 256
+            defaultMode: 0400
             sources:
               - secret:
                   name: headscale-connect
@@ -541,7 +541,7 @@ spec:
             readOnly: true
         - name: recovery
           projected:
-            defaultMode: 256
+            defaultMode: 0400
             sources:
               - secret:
                   name: headscale-connect
