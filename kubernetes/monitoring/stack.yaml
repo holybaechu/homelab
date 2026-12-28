@@ -24,6 +24,9 @@ spec:
     remediation:
       retries: 3
   values:
+    kubeApiServer:
+      serviceMonitor:
+        interval: 60s
     kubeEtcd:
       enabled: false
     kubeControllerManager:

@@ -21,7 +21,9 @@ recover() {
   local object state phase now failed name count suspended deadline remaining
   object=$(read_state) || return 1
   state=$(jq -er '.data.state' <<<"$object") || return 1
-  phase=$(jq -r '.phase' <<<"$state"); now=$(date +%s)
+  phase=$(jq -er '.phase' <<<"$state") || return 1
+  echo "$phase"
+  now=$(date +%s)
   if [[ $phase == done && $now -ge $(jq -r '.deadline' <<<"$state") ]]; then
     write_state "$object" '{"phase":"idle"}' || return 1
     return
@@ -57,9 +59,15 @@ recover() {
   write_state "$object" "$state"
 }
 watchdog() {
+  local phase delay
   while true; do
-    recover >/dev/null 2>&1 || echo 'Capture recovery/API error; retrying' >&2
-    sleep 2
+    delay=2
+    if ! phase=$(recover 2>/dev/null); then
+      echo 'Capture recovery/API error; retrying' >&2
+    elif [[ $phase == idle ]]; then
+      delay=10
+    fi
+    sleep "$delay"
   done
 }
 wait_stopped() {
