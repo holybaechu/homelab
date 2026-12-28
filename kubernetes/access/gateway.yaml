@@ -94,7 +94,6 @@ spec:
             - -O
             - /dev/null
             - http://127.0.0.1:9002/healthz
-          periodSeconds: 10
         resources:
           requests:
             cpu: 50m

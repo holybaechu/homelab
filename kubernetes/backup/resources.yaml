@@ -142,7 +142,6 @@ spec:
                 - backup-capture-state
                 - -o
                 - name
-            periodSeconds: 10
             timeoutSeconds: 10
           volumeMounts:
             - name: scripts
@@ -150,7 +149,6 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
-              readOnly: false
       volumes:
         - name: scripts
           configMap:

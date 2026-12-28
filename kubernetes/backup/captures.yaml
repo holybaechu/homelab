@@ -48,7 +48,6 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
-              readOnly: false
             - name: opencloud-config
               mountPath: /source/opencloud-config
               readOnly: true
@@ -60,10 +59,8 @@ spec:
               readOnly: true
             - name: recovery-copy
               mountPath: /recovery
-              readOnly: false
             - name: stage
               mountPath: /stage
-              readOnly: false
             - name: repository
               mountPath: /repository
               readOnly: true
@@ -164,7 +161,6 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
-              readOnly: false
             - name: immich-media
               mountPath: /source/immich-media
               readOnly: true
@@ -241,7 +237,6 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
-              readOnly: false
             - name: zipline-data
               mountPath: /source/zipline-data
               readOnly: true
@@ -253,10 +248,8 @@ spec:
               readOnly: true
             - name: recovery-copy
               mountPath: /recovery
-              readOnly: false
             - name: stage
               mountPath: /stage
-              readOnly: false
             - name: repository
               mountPath: /repository
               readOnly: true
@@ -366,7 +359,6 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
-              readOnly: false
             - name: authentik-media
               mountPath: /source/authentik-media
               readOnly: true
@@ -445,7 +437,6 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
-              readOnly: false
             - name: headscale
               mountPath: /source/headscale
               readOnly: true
@@ -522,7 +513,6 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
-              readOnly: false
             - name: headscale-gateway
               mountPath: /source/headscale-gateway
               readOnly: true
