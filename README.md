@@ -32,11 +32,15 @@ at startup. Keep custom dashboards in Git because UI changes are ephemeral.
 
 BoxBox uses the existing `opencloud-data` claim and the `b2-opencloud` backup schedule. Personal files live in `boxbox/personal`. Downloads, Public and Shared mount the original project directories read-only. qBittorrent still writes to Downloads and Public.
 
-Traefik redirects [l.hchu.me/U_E](https://l.hchu.me/U_E) to the U_E mirror before Zipline handles other short links. The original view-only share remains available through its direct URL.
-
 Before restoring, suspend the apps Flux Kustomization and stop BoxBox, qBittorrent and the U_E mirror. Restore the `opencloud-data` tree from the same offline snapshot, preserving UID and GID 1000. Restore `boxbox/state/shares.json` to keep share URLs. An older snapshot can revive revoked links and sessions. Review shares and rotate the BoxBox JWT secret in 1Password before restarting after a rollback. Resume Flux and verify sign-in, the short link and a U_E download.
 
 The original personal files, `opencloud-config` and `collabora-proof-key` remain for rollback. Before reverting to OpenCloud, reconcile newer personal files and review the old public shares while ingress is disabled.
+
+## U_E mirror
+
+Traefik redirects [l.hchu.me/U_E](https://l.hchu.me/U_E) to the U_E mirror before Zipline handles other short links. The original view-only share remains available through its direct URL.
+
+Edit [the release data](web/ue/src/releases.ts) when packs change. From `web/ue`, run `npm ci` and `npm run dev` to preview the page. Run `npm run build` and commit `dist/index.html` with the source changes. Flux packages that HTML and the files in `public/` into ConfigMaps. CI checks that the HTML matches the Astro build.
 
 ## Repository layout
 

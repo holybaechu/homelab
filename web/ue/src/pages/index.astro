@@ -1,0 +1,101 @@
+---
+import DownloadTable from "../components/DownloadTable.astro"
+import Symbols from "../components/Symbols.astro"
+import { updated } from "../releases"
+---
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="generator" content={Astro.generator}>
+  <meta name="color-scheme" content="light dark">
+  <title>U_E BMS Pack | 다운로드 미러</title>
+  <meta name="description" content="Qwilight용 U_E BMS 팩 다운로드 미러. 4키, 6키, 8키 전체 팩과 패치 파일을 제공합니다.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <Symbols />
+  <header>
+    <h1><span class="mark">U<span>_</span>E</span> <span lang="ko">BMS 팩 미러</span><span lang="en">BMS pack mirror</span></h1>
+    <div class="language" role="group" aria-label="언어 / Language">
+      <button type="button" lang="ko" aria-pressed="true">한국어</button>
+      <button type="button" lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="mast">
+      <div class="art" aria-hidden="true">
+        <img src="assets/mascot-1.webp" width="309" height="1000" alt="">
+        <img src="assets/mascot-2.webp" width="482" height="1000" alt="">
+      </div>
+      <div class="metadata">
+        <span>
+          <svg aria-hidden="true"><use href="#calendar"/></svg>
+          <span lang="ko">최종 업데이트</span><span lang="en">Updated</span>
+          <time datetime={updated}>{updated}</time>
+        </span>
+        <span>
+          <svg aria-hidden="true"><use href="#location"/></svg>
+          <span lang="ko">대한민국 경상남도 창원시</span><span lang="en">Changwon, South Korea</span>
+        </span>
+        <span>
+          <svg aria-hidden="true"><use href="#meter"/></svg>
+          <span lang="ko">최대 500 Mbps</span><span lang="en">Up to 500 Mbps</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="files">
+      <section>
+        <div class="heading">
+          <h2 id="full"><span lang="ko">전체 팩</span><span lang="en">Full packs</span></h2>
+          <p><span lang="ko">처음 설치하거나 버전을 모를 때 받으세요.</span><span lang="en">For new installs or if you’re unsure of your version.</span></p>
+        </div>
+        <DownloadTable group="full" />
+      </section>
+
+      <section>
+        <div class="heading">
+          <h2 id="patch"><span lang="ko">패치 파일</span><span lang="en">Patches</span></h2>
+          <p><span lang="ko">사용 중인 버전의 다음 패치만 적용하세요.</span><span lang="en">Apply only the next patch for your version.</span></p>
+        </div>
+        <DownloadTable group="patch" />
+      </section>
+
+      <section id="update">
+        <h2><span lang="ko">업데이트 방법</span><span lang="en">How to update</span></h2>
+        <p lang="ko">패치 압축을 풀고 기존 U_E 팩 폴더에 덮어쓰세요.</p>
+        <p lang="en">Extract the patch into your U_E pack folder and overwrite the existing files.</p>
+      </section>
+    </div>
+
+    <nav>
+      <div>
+        <span lang="ko">난이도표</span><span lang="en">Difficulty tables</span>
+        <a href="https://classmaterma.github.io/4UE/table.html">4K</a>
+        <a href="https://classmaterma.github.io/UE/table.html">6K</a>
+        <a href="https://classmaterma.github.io/8UE/table.html">8K</a>
+      </div>
+      <div>
+        <a href="https://choseunghwi.github.io/UE/"><span lang="ko">U_E 공식 사이트</span><span lang="en">U_E homepage</span></a>
+        <a href="https://store.steampowered.com/app/1910130/Qwilight/">Qwilight</a>
+      </div>
+    </nav>
+  </main>
+
+  <footer>
+    <div>
+      <span><span lang="ko">미러 관리자</span><span lang="en">Maintained by</span> <a href="https://hchu.me">holybaechu</a></span>
+      <span><span lang="ko">그림</span><span lang="en">Art by</span> <a href="https://www.pixiv.net/users/74053395/illustrations?p=2">레마</a></span>
+    </div>
+    <div>
+      <a href="mailto:hello@hchu.me">hello@hchu.me</a>
+      <a href="https://discord.com/users/485289286246334476">Discord</a>
+    </div>
+  </footer>
+  <script is:inline src="page.js"></script>
+</body>
+</html>
