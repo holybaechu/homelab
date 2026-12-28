@@ -43,7 +43,3 @@ class QbittorrentConfigTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.merge(username, password_hash)
                 self.assertEqual(self.destination.read_text(), original)
-
-
-if __name__ == "__main__":
-    unittest.main()

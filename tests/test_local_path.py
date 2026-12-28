@@ -31,7 +31,3 @@ class LocalPathOverlayTest(unittest.TestCase):
                 self.assertIn(tokens[0], {"set", "printf", "echo", ":", "true", "exit"})
                 self.assertFalse(set("$`;&|<>") & set(" ".join(tokens)),
                                  "teardown must not expand or chain shell commands")
-
-
-if __name__ == "__main__":
-    unittest.main()

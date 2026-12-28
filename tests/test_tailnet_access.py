@@ -37,7 +37,3 @@ class TailnetAccessTests(unittest.TestCase):
             self.assertEqual(grant['src'], ['autogroup:member'])
             self.assertEqual(grant['ip'], ['*'])
         self.assertEqual(policy['autoApprovers']['routes']['${POD_CIDR}'], ['tag:gateway'])
-
-
-if __name__ == '__main__':
-    unittest.main()
