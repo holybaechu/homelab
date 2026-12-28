@@ -54,8 +54,11 @@ Alertmanager sends notifications as follows. Other alerts stay in Grafana.
 | Alert | Destination |
 | --- | --- |
 | `severity: critical` | Pushover emergency, repeated every minute for an hour until acknowledged |
-| `Homelab*` warnings | Pushover normal priority |
+| Other `Homelab*` alerts | Pushover normal priority |
 | `Watchdog` | Healthchecks.io ping about every 5 minutes |
+
+A failed app check is critical after 3 minutes. Apps scaled to zero, such as during
+offline backups, get 15 minutes.
 
 Healthchecks.io reports a dead node, lost internet or a broken alert pipeline when
 pings stop. Set its check to a 5-minute period and 10-minute grace, and give it its

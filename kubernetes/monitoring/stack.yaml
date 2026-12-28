@@ -81,13 +81,33 @@ spec:
                     and (time() - timestamp(probe_success{job="homelab-apps"}) < 90)
                   )
                   or 0 * group by (app) (homelab:app_check:info)
+              # Offline backups scale apps to zero for up to ten minutes.
               - alert: HomelabAppCheckFailed
-                expr: homelab:app_check:state == -1
+                expr: |
+                  homelab:app_check:state == -1
+                  unless on (app) (
+                    homelab:app_check:info
+                    and on (namespace, workload)
+                    label_replace(kube_deployment_spec_replicas == 0, "workload", "$1", "deployment", "(.+)")
+                  )
                 for: 3m
                 labels:
-                  severity: warning
+                  severity: critical
                 annotations:
-                  summary: '{{ $labels.app }} has failed its application check for three minutes'
+                  summary: '{{ $labels.app }} is down'
+              - alert: HomelabAppStopped
+                expr: |
+                  homelab:app_check:state == -1
+                  and on (app) (
+                    homelab:app_check:info
+                    and on (namespace, workload)
+                    label_replace(kube_deployment_spec_replicas == 0, "workload", "$1", "deployment", "(.+)")
+                  )
+                for: 15m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: '{{ $labels.app }} has been scaled to zero for 15 minutes'
               - alert: HomelabAppCheckMissing
                 expr: homelab:app_check:state == 0
                 for: 5m
