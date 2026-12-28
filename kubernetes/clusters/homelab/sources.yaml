@@ -52,3 +52,12 @@ metadata:
 spec:
   interval: 1h
   url: https://k8up-io.github.io/k8up
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: prometheus-community
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://prometheus-community.github.io/helm-charts

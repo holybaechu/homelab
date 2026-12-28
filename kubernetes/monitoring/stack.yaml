@@ -1,0 +1,123 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring
+  namespace: monitoring
+spec:
+  interval: 1h
+  timeout: 10m
+  releaseName: monitoring
+  chart:
+    spec:
+      chart: kube-prometheus-stack
+      version: 96.11.0
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    kubeEtcd:
+      enabled: false
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeProxy:
+      enabled: false
+    kubelet:
+      serviceMonitor:
+        cAdvisorInterval: 30s
+    defaultRules:
+      disabled:
+        AlertmanagerMembersInconsistent: true
+        AlertmanagerConfigInconsistent: true
+        AlertmanagerClusterFailedPeers: true
+    prometheus-node-exporter:
+      # Traefik already listens on port 9100 on the node.
+      hostNetwork: false
+      hostRootFsMount:
+        mountPropagation: None
+    prometheus:
+      serviceAccount:
+        createTokenSecret: false
+      controlPlaneScrapeClass:
+        enabled: true
+      additionalServiceMonitors:
+        - name: nvidia-dcgm-exporter
+          namespaceSelector:
+            matchNames: [gpu-operator]
+          selector:
+            matchLabels:
+              app: nvidia-dcgm-exporter
+          endpoints:
+            - port: gpu-metrics
+      prometheusSpec:
+        scrapeInterval: 30s
+        retention: 15d
+        retentionSize: 30GB
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: local-path
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests:
+                  storage: 40Gi
+    grafana:
+      defaultDashboardsTimezone: browser
+      hostAliases:
+        - ip: ${NODE_IP}
+          hostnames: ["auth.${DOMAIN}"]
+      env:
+        GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      rbac:
+        namespaced: true
+      # Provision from ConfigMaps at startup without a local admin password.
+      sidecar:
+        dashboards:
+          searchNamespace: monitoring
+          resource: configmap
+          initDashboards: true
+          watchMethod: LIST
+          skipReload: true
+        datasources:
+          resource: configmap
+          initDatasources: true
+          watchMethod: LIST
+          skipReload: true
+      grafana.ini:
+        server:
+          root_url: https://grafana.${DOMAIN}
+        security:
+          cookie_secure: true
+        auth:
+          disable_login_form: true
+        auth.basic:
+          enabled: false
+        auth.generic_oauth:
+          enabled: true
+          name: Authentik
+          auto_login: true
+          client_id: homelab-grafana
+          use_pkce: true
+          auth_style: InParams
+          scopes: openid profile email groups
+          auth_url: https://auth.${DOMAIN}/application/o/authorize/
+          token_url: https://auth.${DOMAIN}/application/o/token/
+          api_url: https://auth.${DOMAIN}/application/o/userinfo/
+          validate_id_token: true
+          jwk_set_url: https://auth.${DOMAIN}/application/o/grafana/jwks/
+          role_attribute_path: "contains(groups[*], 'admin') && 'Admin'"
+          role_attribute_strict: true

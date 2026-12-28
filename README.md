@@ -10,7 +10,18 @@ OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux re
 | Network | AdGuard Home, Cloudflare DDNS, Headscale |
 | HTTPS and sign-in | Traefik, cert-manager, Authentik |
 | Tools | Zipline, qBittorrent |
+| Monitoring | [Grafana](https://grafana.hchu.me), Prometheus, Alertmanager |
 | Backups | K8up and restic |
+
+## Monitoring
+
+Connect to the tailnet and sign in to Grafana with the owner's Authentik account.
+Use Explore with the Prometheus data source for metrics and the Alertmanager
+data source for local alerts. Alertmanager sends no external notifications.
+
+Prometheus keeps up to 15 days of history on local storage with a 30 GB
+retention target. Grafana loads dashboards and data sources from ConfigMaps
+at startup. Keep custom dashboards in Git because UI changes are ephemeral.
 
 ## File storage and recovery
 
@@ -31,6 +42,7 @@ The original personal files, `opencloud-config` and `collabora-proof-key` remain
 | `kubernetes/clusters/homelab/` | Cluster settings, 1Password references, namespaces, chart sources, and [Flux dependencies](kubernetes/clusters/homelab/reconciliation.yaml) |
 | `kubernetes/platform/` | Controllers, storage, 1Password, certificates, and Traefik middleware |
 | `kubernetes/identity/` | Authentik and Headscale |
+| `kubernetes/monitoring/` | Monitoring stack and private Grafana route |
 | `kubernetes/access/` | Tailnet gateway |
 | `kubernetes/apps/` | Application workloads, configuration, and volume claims |
 | `kubernetes/backup/` | Backup schedules, capture scripts, and recovery watchdog |

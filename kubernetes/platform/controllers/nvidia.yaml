@@ -46,7 +46,8 @@ spec:
     cdi:
       nriPluginEnabled: true
     dcgmExporter:
-      enabled: false
+      serviceMonitor:
+        enabled: false
     migManager:
       enabled: false
     devicePlugin:

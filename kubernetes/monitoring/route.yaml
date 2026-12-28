@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`grafana.${DOMAIN}`)
+      kind: Rule
+      middlewares:
+        - name: tailnet-only
+          namespace: traefik
+      services:
+        - name: monitoring-grafana
+          port: 80
+  tls: {}
