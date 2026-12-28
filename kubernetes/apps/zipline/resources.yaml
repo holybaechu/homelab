@@ -196,8 +196,6 @@ spec:
       middlewares:
         - name: private-only
           namespace: traefik
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: zipline
           port: 3000
@@ -208,17 +206,12 @@ spec:
       priority: 150
       middlewares:
         - name: zipline-link-domain
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: zipline
           port: 3000
     - match: Host(`i.${DOMAIN}`) || Host(`l.${DOMAIN}`)
       kind: Rule
       priority: 100
-      middlewares:
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: zipline
           port: 3000

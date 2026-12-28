@@ -199,8 +199,6 @@ spec:
       middlewares:
         - name: private-only
           namespace: traefik
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: qbittorrent
           port: 8080

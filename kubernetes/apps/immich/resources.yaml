@@ -176,9 +176,6 @@ spec:
   routes:
     - match: Host(`photos.${DOMAIN}`)
       kind: Rule
-      middlewares:
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: immich
           port: 2283
