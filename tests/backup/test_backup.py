@@ -275,6 +275,15 @@ date() { cat "$FIXTURE/now"; }
         return dict(phase='resume', run='fixture', deadline=1100, valid=True, suspended=True,
                     replicas=[['boxbox', 3], ['qbittorrent', 0]])
 
+    def test_watchdog_only_slows_down_when_idle(self):
+        poll = 'sleep() { exit "$1"; }; watchdog'
+        for phase, seconds in [('idle', 10), ('capture', 2), ('resume', 2), ('recovering', 2), ('done', 2)]:
+            with self.subTest(phase=phase):
+                delay, _, _ = self.recover(dict(self.state(), phase=phase), operation=poll)
+                self.assertEqual(delay, seconds)
+        delay, _, _ = self.recover(dict(phase='idle'), operation='kube() { return 1; }; ' + poll)
+        self.assertEqual(delay, 2)
+
     def test_restores_exact_replicas_and_preexisting_suspension(self):
         code, state, actions = self.recover(self.state())
         self.assertEqual(code, 0)
