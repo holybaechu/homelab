@@ -47,7 +47,24 @@ HTTPS through a pod host alias. Keep the route restricted to the pod CIDR.
 New charts accumulate history from the first scrape.
 
 Use Explore with the Prometheus data source for metrics and the Alertmanager
-data source for local alerts. Alertmanager sends no external notifications.
+data source for local alerts.
+
+Alertmanager sends notifications as follows. Other alerts stay in Grafana.
+
+| Alert | Destination |
+| --- | --- |
+| `severity: critical` | Pushover emergency, repeated every minute for an hour until acknowledged |
+| `Homelab*` warnings | Pushover normal priority |
+| `Watchdog` | Healthchecks.io ping about every 5 minutes |
+
+Healthchecks.io reports a dead node, lost internet or a broken alert pipeline when
+pings stop. Set its check to a 5-minute period and 10-minute grace, and give it its
+own emergency-priority Pushover integration. Allow Pushover to bypass Do Not
+Disturb on the phone.
+
+The Pushover item in 1Password needs the fields `user-key` and `api-token`. The
+Healthchecks item needs `ping-url`. Keep the labels ASCII because the Operator
+drops other characters when it creates Secret keys.
 
 Prometheus keeps up to 15 days of history on local storage with a 30 GB
 retention target. Grafana loads dashboards and data sources from ConfigMaps
