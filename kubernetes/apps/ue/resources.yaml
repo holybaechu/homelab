@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ue
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ue
+  template:
+    metadata:
+      labels:
+        app: ue
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ue
+          image: docker.io/library/nginx:1.30.9-alpine
+          command: [nginx, -c, /config/nginx.conf, -g, "daemon off;"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: page
+              mountPath: /srv/page
+              readOnly: true
+            - name: assets
+              mountPath: /srv/assets
+              readOnly: true
+            - name: files
+              mountPath: /srv/files
+              subPath: ${OPENCLOUD_PUBLIC_SUBPATH}/BMS/U_E
+              readOnly: true
+            - name: cache
+              mountPath: /var/cache/nginx
+      volumes:
+        - name: config
+          configMap:
+            name: ue-nginx
+        - name: page
+          configMap:
+            name: ue-page
+        - name: assets
+          configMap:
+            name: ue-assets
+        - name: files
+          persistentVolumeClaim:
+            claimName: opencloud-data
+            readOnly: true
+        - name: cache
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ue
+spec:
+  selector:
+    app: ue
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: ue
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`ue.${DOMAIN}`)
+      kind: Rule
+      services:
+        - name: ue
+          port: 8080
+  tls: {}

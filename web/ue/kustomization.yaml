@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: ue-page
+    files:
+      - index.html
+      - page.js
+      - style.css
+      - tokens.css
+  - name: ue-assets
+    files:
+      - assets/icon.svg
+      - assets/mascot-1.webp
+      - assets/mascot-2.webp
+      - assets/russo-one.woff2
+      - assets/Primer-MIT.txt
+      - assets/RussoOne-OFL.txt

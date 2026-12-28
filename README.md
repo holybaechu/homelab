@@ -6,7 +6,7 @@ OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux re
 
 | Area | Services |
 | --- | --- |
-| Photos and files | Immich, BoxBox |
+| Photos and files | Immich, BoxBox, [U_E mirror](https://ue.hchu.me/) |
 | Network | AdGuard Home, Cloudflare DDNS, Headscale |
 | HTTPS and sign-in | Traefik, cert-manager, Authentik |
 | Tools | Zipline, qBittorrent |
@@ -51,6 +51,7 @@ The original personal files, `opencloud-config` and `collabora-proof-key` remain
 | `kubernetes/access/` | Tailnet gateway |
 | `kubernetes/apps/` | Application workloads, configuration, and volume claims |
 | `kubernetes/backup/` | Backup schedules, capture scripts, and recovery watchdog |
+| [`web/ue/`](web/ue/) | U_E mirror page and assets. The [web server](kubernetes/apps/ue/) mounts only the pack directory from `opencloud-data` read-only at `files/`. |
 | `tests/` | Storage, access, application configuration, and backup tests |
 
 ## Validation
