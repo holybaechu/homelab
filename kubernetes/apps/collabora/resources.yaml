@@ -141,9 +141,6 @@ spec:
   routes:
     - match: Host(`office.${DOMAIN}`) && (PathPrefix(`/browser/`) || PathPrefix(`/cool/`) || PathPrefix(`/hosting/`) || Path(`/favicon.ico`))
       kind: Rule
-      middlewares:
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: collabora
           port: 9980

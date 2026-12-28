@@ -9,9 +9,6 @@ spec:
   routes:
   - kind: Rule
     match: Host(`auth.${DOMAIN}`)
-    middlewares:
-    - name: secure-headers
-      namespace: traefik
     services:
     - name: authentik-server
       port: http
@@ -28,9 +25,6 @@ spec:
   routes:
   - kind: Rule
     match: Host(`vpn.${DOMAIN}`)
-    middlewares:
-    - name: secure-headers
-      namespace: traefik
     services:
     - name: headscale
       port: 8080

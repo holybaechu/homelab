@@ -191,8 +191,6 @@ spec:
       priority: 200
       middlewares:
         - name: dns-client-ip
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: adguard
           port: 3000
@@ -201,8 +199,6 @@ spec:
       priority: 100
       middlewares:
         - name: tailnet-only
-          namespace: traefik
-        - name: secure-headers
           namespace: traefik
       services:
         - name: adguard

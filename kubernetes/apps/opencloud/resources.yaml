@@ -230,9 +230,6 @@ spec:
   routes:
     - match: Host(`cloud.${DOMAIN}`)
       kind: Rule
-      middlewares:
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: opencloud
           port: 9200
@@ -247,9 +244,6 @@ spec:
   routes:
     - match: Host(`wopi.${DOMAIN}`)
       kind: Rule
-      middlewares:
-        - name: secure-headers
-          namespace: traefik
       services:
         - name: opencloud
           port: 9300
