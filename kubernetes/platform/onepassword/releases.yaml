@@ -22,13 +22,9 @@ spec:
       retries: 3
   values:
     connect:
-      create: true
       serviceType: ClusterIP
       credentialsName: onepassword-connect-credentials
       credentialsKey: 1password-credentials.json
-      serviceAccount:
-        create: false
-        name: onepassword-connect
       api:
         logLevel: warn
         resources:
@@ -47,14 +43,12 @@ spec:
             memory: 256Mi
     operator:
       create: true
-      authMethod: connect
       token:
         name: onepassword-operator-token
         key: token
       watchNamespace: [cert-manager, homelab, identity, networking]
       pollingInterval: 21600
       autoRestart: false
-      logLevel: info
       resources:
         requests:
           cpu: 20m

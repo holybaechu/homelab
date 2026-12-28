@@ -97,9 +97,6 @@ spec:
       configMaps:
       - authentik-blueprints
     server:
-      replicas: 1
-      service:
-        type: ClusterIP
       resources:
         requests:
           cpu: 200m
@@ -107,7 +104,6 @@ spec:
         limits:
           memory: 2Gi
     worker:
-      replicas: 1
       resources:
         requests:
           cpu: 100m

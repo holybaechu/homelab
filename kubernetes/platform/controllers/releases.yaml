@@ -27,8 +27,6 @@ spec:
       repository: library/traefik
       tag: v3.8.3
     deployment:
-      kind: Deployment
-      replicas: 1
       revisionHistoryLimit: 2
       dnsPolicy: ClusterFirstWithHostNet
     hostNetwork: true
@@ -49,7 +47,6 @@ spec:
         maxUnavailable: 1
     providers:
       kubernetesCRD:
-        enabled: true
         allowCrossNamespace: true
       kubernetesIngress:
         enabled: false
