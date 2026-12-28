@@ -97,6 +97,8 @@ spec:
       configMaps:
       - authentik-blueprints
     server:
+      service:
+        type: ClusterIP
       resources:
         requests:
           cpu: 200m
