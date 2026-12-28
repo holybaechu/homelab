@@ -6,7 +6,7 @@ metadata:
 spec:
   entryPoints: [websecure]
   routes:
-    - match: Host(`grafana.${DOMAIN}`)
+    - match: Host(`metrics.${DOMAIN}`)
       kind: Rule
       middlewares:
         - name: tailnet-only

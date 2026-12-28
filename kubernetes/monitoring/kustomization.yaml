@@ -3,3 +3,12 @@ kind: Kustomization
 resources:
   - stack.yaml
   - route.yaml
+configMapGenerator:
+  - name: grafana-homelab-overview
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+    files:
+      - homelab-overview.json

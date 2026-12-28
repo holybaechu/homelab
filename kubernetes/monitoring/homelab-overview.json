@@ -1,0 +1,1591 @@
+{
+  "uid": "homelab-overview",
+  "title": "Homelab overview",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "stat",
+      "id": 1,
+      "title": "Non-job alerts",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 5,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "((count(ALERTS{alertstate=\"firing\",alertname!~\"Watchdog|InfoInhibitor|KubeJobFailed\"}) or vector(0)) and on() (max(ALERTS{alertname=\"Watchdog\",alertstate=\"firing\"}) == 1)) or on() vector(-1)",
+          "legendFormat": "Alerts",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "Unknown",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "orange"
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Review all alerts",
+              "url": "/alerting/list"
+            }
+          ],
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 25,
+          "titleSize": 13
+        }
+      },
+      "description": "Firing alerts excluding Watchdog, InfoInhibitor and KubeJobFailed. Job failures appear separately. Follow the Alerts link to inspect individual rules."
+    },
+    {
+      "type": "stat",
+      "id": 6,
+      "title": "Failed jobs",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 5,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "((count(topk by (task) (1, label_replace(kube_job_created{job_name=~\"(check|backup|prune)-b2-.+-(backup|check|prune)-[^-]+(-prebackup)?\"}, \"task\", \"$1\", \"job_name\", \"(.+-(backup|check|prune))-[^-]+(-prebackup)?\")) and on(namespace,job_name) (kube_job_failed{condition=\"true\"} == 1)) or vector(0)) and on() (max(up{job=\"kube-state-metrics\"}) == 1) and on() (count(topk by (task) (1, label_replace(kube_job_created{job_name=~\"(check|backup|prune)-b2-.+-(backup|check|prune)-[^-]+(-prebackup)?\"}, \"task\", \"$1\", \"job_name\", \"(.+-(backup|check|prune))-[^-]+(-prebackup)?\"))) == 18)) or on() vector(-1)",
+          "legendFormat": "Latest runs",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "((count((kube_job_failed{condition=\"true\"} == 1)) or vector(0)) and on() (max(up{job=\"kube-state-metrics\"}) == 1) and on() (count(kube_job_created) > 0)) or on() vector(-1)",
+          "legendFormat": "Retained",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "No data",
+                  "color": "orange"
+                }
+              }
+            }
+          ],
+          "links": [
+            {
+              "title": "Review job alerts",
+              "url": "/alerting/list"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latest runs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 1,
+                      "color": "orange"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retained"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 21,
+          "titleSize": 12
+        }
+      },
+      "description": "Latest runs counts failures among the newest daily preparation, weekly check and monthly prune Job for each of six B2 schedules. All retained includes historical and manual failures. Job success cannot confirm a backup reached storage."
+    },
+    {
+      "type": "stat",
+      "id": 2,
+      "title": "Deployments",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(((max by(namespace,deployment) (kube_deployment_status_replicas_available{namespace=~\"homelab|identity|networking|traefik\"}) >= bool max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"})) and (max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"}) > 0))) and on() (max(up{job=\"kube-state-metrics\"}) == 1) and on() (count(max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"})) == 16)) or on() vector(-1)",
+          "legendFormat": "Ready",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: / 16",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "Unknown",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "orange"
+              },
+              {
+                "value": 16,
+                "color": "green"
+              },
+              {
+                "value": 17,
+                "color": "blue"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 25,
+          "titleSize": 13
+        }
+      },
+      "description": "Ready deployments out of the expected 16, based on available and desired replicas. This is not an HTTP availability test."
+    },
+    {
+      "type": "stat",
+      "id": 3,
+      "title": "Targets up",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(up)) or on() vector(-1)",
+          "legendFormat": "Scrapes",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: / 15",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "Unknown",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "orange"
+              },
+              {
+                "value": 15,
+                "color": "green"
+              },
+              {
+                "value": 16,
+                "color": "blue"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Unknown",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 25,
+          "titleSize": 13
+        }
+      },
+      "description": "Scrape targets up against the expected 15 endpoints. Review this baseline after monitoring configuration changes."
+    },
+    {
+      "type": "bargauge",
+      "id": 4,
+      "title": "Storage used",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/var\",job=\"node-exporter\"} / node_filesystem_size_bytes{mountpoint=\"/var\",job=\"node-exporter\"})",
+          "legendFormat": "System",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/var/mnt/homelab\",job=\"node-exporter\"} / node_filesystem_size_bytes{mountpoint=\"/var/mnt/homelab\",job=\"node-exporter\"})",
+          "legendFormat": "Data",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              },
+              {
+                "value": 75,
+                "color": "orange"
+              },
+              {
+                "value": 85,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 12,
+        "maxVizHeight": 16,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        }
+      },
+      "description": "System is /var. Data is /var/mnt/homelab. Both share one SSD."
+    },
+    {
+      "type": "table",
+      "id": 5,
+      "title": "Application deployments",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 15,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (namespace,workload) (label_replace(((max by(namespace,deployment) (kube_deployment_status_replicas_available{namespace=~\"homelab|identity|networking|traefik\"}) >= bool max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"})) and (max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"}) > 0)),\"workload\",\"$1\",\"deployment\",\"(.+)\"))",
+          "legendFormat": "Ready",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum by (namespace,workload) ((rate(container_cpu_usage_seconds_total{container!=\"\",container!=\"POD\",image!=\"\",namespace=~\"homelab|identity|networking|traefik\"}[5m]) * 1000 and on (namespace,pod) (kube_pod_status_phase{phase=\"Running\"} == 1)) * on(namespace,pod) group_left(workload) namespace_workload_pod:kube_pod_owner:relabel{workload_type=\"deployment\",namespace=~\"homelab|identity|networking|traefik\"})",
+          "legendFormat": "CPU",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum by (namespace,workload) ((container_memory_working_set_bytes{container!=\"\",container!=\"POD\",image!=\"\",namespace=~\"homelab|identity|networking|traefik\"} and on (namespace,pod) (kube_pod_status_phase{phase=\"Running\"} == 1)) * on(namespace,pod) group_left(workload) namespace_workload_pod:kube_pod_owner:relabel{workload_type=\"deployment\",namespace=~\"homelab|identity|networking|traefik\"})",
+          "legendFormat": "RAM",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "round(sum by (namespace,workload) (increase(kube_pod_container_status_restarts_total{namespace=~\"homelab|identity|networking|traefik\"}[24h]) * on(namespace,pod) group_left(workload) namespace_workload_pod:kube_pod_owner:relabel{workload_type=\"deployment\",namespace=~\"homelab|identity|networking|traefik\"}))",
+          "legendFormat": "Restarts",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "Unknown"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Deployment"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open workload",
+                    "url": "/d/a164a7f0339f99e89cea5cb47e9be617?from=$${__from}&to=$${__to}&var-namespace=$${__data.fields.Namespace}&var-type=deployment&var-workload=$${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Ready",
+                        "color": "green"
+                      },
+                      "0": {
+                        "text": "Down",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Restarts"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "orange"
+                    },
+                    {
+                      "value": 4,
+                      "color": "red"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 86
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:m"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": []
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "State",
+            "desc": false
+          },
+          {
+            "displayName": "Restarts",
+            "desc": true
+          },
+          {
+            "displayName": "Memory",
+            "desc": true
+          }
+        ],
+        "frozenColumns": 1
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "workload": 0,
+              "Value #A": 1,
+              "Value #D": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "namespace": 5
+            },
+            "renameByName": {
+              "workload": "Deployment",
+              "Value #A": "State",
+              "Value #D": "Restarts",
+              "Value #B": "CPU",
+              "Value #C": "Memory",
+              "namespace": "Namespace"
+            }
+          }
+        }
+      ],
+      "description": "Unavailable deployments sort first, followed by observed restarts over 24h, then RAM usage. CPU is in millicores. Follow a deployment name for details."
+    },
+    {
+      "type": "table",
+      "id": 7,
+      "title": "Weekly integrity checks",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 3,
+        "w": 9,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(time() - max by (repo) (label_replace(kube_job_status_completion_time{job_name=~\"check-b2-.+-check-.+\"}, \"repo\",\"$1\",\"job_name\",\"check-b2-(.+)-check-[^-]+\"))) / 3600 and on() (max(up{job=\"kube-state-metrics\"}) == 1)",
+          "legendFormat": "Age",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "((max by (repo) ((0 * topk by (repo) (1, label_replace(kube_job_status_start_time{job_name=~\"check-b2-.+-check-.+\"},\"repo\",\"$1\",\"job_name\",\"check-b2-(.+)-check-[^-]+\"))) + on(namespace,job_name) group_left() ((kube_job_complete{condition=\"true\"} == 1) or (0 * (kube_job_failed{condition=\"true\"} == 1))))) * on(repo) (1 - 2 * ((time() - max by (repo) (label_replace(kube_job_status_completion_time{job_name=~\"check-b2-.+-check-.+\"}, \"repo\",\"$1\",\"job_name\",\"check-b2-(.+)-check-[^-]+\"))) > bool 691200) - ((time() - max by (repo) (label_replace(kube_job_status_completion_time{job_name=~\"check-b2-.+-check-.+\"}, \"repo\",\"$1\",\"job_name\",\"check-b2-(.+)-check-[^-]+\"))) > bool 1296000)) or (max by (repo) ((0 * topk by (repo) (1, label_replace(kube_job_status_start_time{job_name=~\"check-b2-.+-check-.+\"},\"repo\",\"$1\",\"job_name\",\"check-b2-(.+)-check-[^-]+\"))) + on(namespace,job_name) group_left() ((kube_job_complete{condition=\"true\"} == 1) or (0 * (kube_job_failed{condition=\"true\"} == 1)))))) and on() (max(up{job=\"kube-state-metrics\"}) == 1)",
+          "legendFormat": "Result",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "Unknown"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latest"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Pass",
+                        "color": "green"
+                      },
+                      "0": {
+                        "text": "Fail",
+                        "color": "red"
+                      },
+                      "-1": {
+                        "text": "Overdue",
+                        "color": "orange"
+                      },
+                      "-2": {
+                        "text": "Stale",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 78
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last pass"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: h"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "text"
+                    },
+                    {
+                      "value": 192,
+                      "color": "orange"
+                    },
+                    {
+                      "value": 360,
+                      "color": "red"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Repository"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "opencloud": {
+                        "text": "BoxBox"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "Latest",
+            "desc": false
+          },
+          {
+            "displayName": "Last pass",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "repo": 0,
+              "Value #B": 1,
+              "Value #A": 2
+            },
+            "renameByName": {
+              "repo": "Repository",
+              "Value #B": "Latest",
+              "Value #A": "Last pass"
+            }
+          }
+        }
+      ],
+      "description": "K8up weekly repository checks. Overdue after 8 days, stale after 15 days. A passing check does not verify the last upload or restore. BoxBox uses the opencloud repository."
+    },
+    {
+      "type": "timeseries",
+      "id": 8,
+      "title": "CPU and memory",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 10,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "100 * sum(rate(node_cpu_seconds_total{job=\"node-exporter\",mode!~\"idle|iowait\"}[5m])) / sum(rate(node_cpu_seconds_total{job=\"node-exporter\"}[5m]))",
+          "legendFormat": "CPU",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+          "legendFormat": "RAM",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "axisGridShow": true,
+            "axisSoftMax": 100,
+            "axisLabel": ""
+          },
+          "decimals": 1,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAM"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "CPU time in use across 12 threads over five minutes, excluding idle and I/O wait. RAM use excludes available memory."
+    },
+    {
+      "type": "timeseries",
+      "id": 12,
+      "title": "RTX 3060",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 12,
+        "w": 9,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (gpu) (100 * DCGM_FI_DEV_GPU_UTIL_RATIO)",
+          "legendFormat": "GPU busy",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (gpu) (100 * DCGM_FI_DEV_FB_USED_BYTES / DCGM_FI_DEV_FB_CAPACITY_BYTES)",
+          "legendFormat": "VRAM used",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "axisGridShow": true,
+            "axisSoftMax": 100,
+            "axisLabel": ""
+          },
+          "decimals": 1,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU busy"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "VRAM used"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Whole GPU. Both Immich workloads share the same card."
+    },
+    {
+      "type": "stat",
+      "id": 13,
+      "title": "GPU temperature",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 12,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (gpu) (DCGM_FI_DEV_GPU_TEMP_CELSIUS)",
+          "legendFormat": "Temperature",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 28,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "id": 14,
+      "title": "Board power",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 16,
+        "w": 5,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (gpu) (DCGM_FI_DEV_BOARD_POWER_WATTS)",
+          "legendFormat": "Power",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "Unknown"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 28,
+          "titleSize": 13
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "id": 10,
+      "title": "Network throughput",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(rate(container_network_receive_bytes_total{namespace=\"kube-system\",pod=~\"kube-proxy-.+\",interface=\"${NODE_INTERFACE}\"}[$__rate_interval]))",
+          "legendFormat": "Receive",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max(rate(container_network_transmit_bytes_total{namespace=\"kube-system\",pod=~\"kube-proxy-.+\",interface=\"${NODE_INTERFACE}\"}[$__rate_interval]))",
+          "legendFormat": "Send",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "axisGridShow": true
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Receive"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Send"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "The physical interface as seen by the host-network kube-proxy pod. Other host-network pods report duplicate counters."
+    },
+    {
+      "type": "timeseries",
+      "id": 11,
+      "title": "SSD throughput",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "rate(node_disk_read_bytes_total{device=\"sda\"}[$__rate_interval])",
+          "legendFormat": "Read",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "rate(node_disk_written_bytes_total{device=\"sda\"}[$__rate_interval])",
+          "legendFormat": "Write",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "axisGridShow": true
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Read"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Write"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "last",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Whole-device throughput for the SSD underlying both filesystems."
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Alerts",
+      "url": "/alerting/list",
+      "icon": "external link",
+      "targetBlank": false
+    },
+    {
+      "type": "link",
+      "title": "Node",
+      "url": "/d/7d57716318ee0dddbac5a7f451fb7753",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    },
+    {
+      "type": "link",
+      "title": "Cluster",
+      "url": "/d/efa86fd1d0c121a26444b636a3f509a8",
+      "includeVars": false,
+      "keepTime": true,
+      "asDropdown": false,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
+  "description": "Single-node Talos deployment and scrape health, weekly K8up integrity checks and host performance. Baseline of 16 application deployments, 15 scrape endpoints and six scheduled repositories. Update the expected counts when changing coverage."
+}

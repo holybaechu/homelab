@@ -77,6 +77,8 @@ spec:
                   storage: 40Gi
     grafana:
       defaultDashboardsTimezone: browser
+      annotations:
+        configmap.reloader.stakater.com/reload: grafana-homelab-overview
       hostAliases:
         - ip: ${NODE_IP}
           hostnames: ["auth.${DOMAIN}"]
@@ -98,8 +100,10 @@ spec:
           watchMethod: LIST
           skipReload: true
       grafana.ini:
+        dashboards:
+          default_home_dashboard_path: /tmp/dashboards/homelab-overview.json
         server:
-          root_url: https://grafana.${DOMAIN}
+          root_url: https://metrics.${DOMAIN}
         security:
           cookie_secure: true
         auth:

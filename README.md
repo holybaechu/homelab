@@ -10,12 +10,17 @@ OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux re
 | Network | AdGuard Home, Cloudflare DDNS, Headscale |
 | HTTPS and sign-in | Traefik, cert-manager, Authentik |
 | Tools | Zipline, qBittorrent |
-| Monitoring | [Grafana](https://grafana.hchu.me), Prometheus, Alertmanager |
+| Monitoring | [Grafana](https://metrics.hchu.me), Prometheus, Alertmanager |
 | Backups | K8up and restic |
 
 ## Monitoring
 
 Connect to the tailnet and sign in to Grafana with the owner's Authentik account.
+Grafana opens [Homelab overview](kubernetes/monitoring/homelab-overview.json).
+Update the expected counts when you change the monitored deployments, scrape
+targets or backup schedules. Weekly integrity checks do not confirm when the
+last backup reached storage.
+
 Use Explore with the Prometheus data source for metrics and the Alertmanager
 data source for local alerts. Alertmanager sends no external notifications.
 
