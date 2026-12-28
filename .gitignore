@@ -13,3 +13,7 @@ crash.*.log
 __pycache__/
 .pytest_cache/
 /web/ue/files
+/web/ue/.astro/
+/web/ue/node_modules/
+/web/ue/dist/*
+!/web/ue/dist/index.html

@@ -1,0 +1,53 @@
+---
+import { releases } from "../releases"
+
+interface Props {
+  group: keyof typeof releases
+}
+
+const { group } = Astro.props
+---
+
+<table aria-labelledby={group}>
+  <thead>
+    <tr>
+      <th scope="col"><span lang="ko">ZIP 다운로드</span><span lang="en">ZIP download</span></th>
+      <th scope="col" class="size"><span lang="ko">크기</span><span lang="en">Size</span></th>
+      <th scope="col" class="peers">BitTorrent</th>
+      <th scope="col"><span lang="ko">MD5 체크섬</span><span lang="en">MD5 checksum</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {Object.entries(releases[group]).map(([keys, file]) => {
+      const id = group + keys
+      const stem = encodeURIComponent(file.stem)
+      const magnet = `magnet:?xt=urn:btih:${file.btih}&xt=urn:btmh:${file.btmh}&dn=${stem}.zip`
+      return (
+        <tr>
+          <th scope="row" id={id}>
+            <a download href={`files/${stem}.zip`}>
+              {file.stem}.zip
+              <svg aria-hidden="true"><use href="#download"/></svg>
+            </a>
+          </th>
+          <td class="size">{file.size}</td>
+          <td class="peers">
+            <a id={`${id}-torrent`} aria-labelledby={`${id}-torrent ${id}`} download href={`files/${stem}.torrent`}>.torrent</a>
+            <a id={`${id}-magnet`} aria-labelledby={`${id}-magnet ${id}`} href={magnet}>Magnet</a>
+          </td>
+          <td class="checksum">
+            <div>
+              <code>{file.md5}</code>
+              <button type="button" id={`${id}-copy`} aria-labelledby={`${id}-copy ${id}`}>
+                <svg aria-hidden="true"><use href="#copy"/></svg>
+                <svg aria-hidden="true"><use href="#check"/></svg>
+                <span lang="ko">MD5 복사</span><span lang="en">Copy MD5</span>
+              </button>
+            </div>
+            <span role="status"></span>
+          </td>
+        </tr>
+      )
+    })}
+  </tbody>
+</table>

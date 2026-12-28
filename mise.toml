@@ -1,6 +1,7 @@
 [tools]
 go = "1.27.5"
 jq = "1.8.2"
+node = "26.15.1"
 yq = "4.55.1"
 opentofu = "1.13.2"
 talosctl = "1.15.0"
