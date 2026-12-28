@@ -40,7 +40,9 @@ The original personal files, `opencloud-config` and `collabora-proof-key` remain
 
 Traefik redirects [l.hchu.me/U_E](https://l.hchu.me/U_E) to the U_E mirror before Zipline handles other short links. The original view-only share remains available through its direct URL.
 
-Edit [the release data](web/ue/src/releases.ts) when packs change. From `web/ue`, run `npm ci` and `npm run dev` to preview the page. Run `npm run build` and commit `dist/index.html` with the source changes. Flux packages that HTML and the files in `public/` into ConfigMaps. CI checks that the HTML matches the Astro build.
+Edit [the release data](web/ue/src/releases.ts) when packs change. From `web/ue`, run `npm ci` and `npm run dev` to preview the page. Run `npm run build` and commit `dist/index.html` with the source changes. CI checks that the HTML matches the Astro build.
+
+Flux packages the HTML and `public/` files into two ConfigMaps. Keep their names stable so Kubernetes can refresh the mounted files without interrupting downloads. Nginx configuration changes still trigger a rollout.
 
 ## Repository layout
 
