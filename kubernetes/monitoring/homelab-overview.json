@@ -257,7 +257,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "(sum(((max by(namespace,deployment) (kube_deployment_status_replicas_available{namespace=~\"homelab|identity|networking|traefik\"}) >= bool max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"})) and (max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"}) > 0))) and on() (max(up{job=\"kube-state-metrics\"}) == 1) and on() (count(max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"})) == 16)) or on() vector(-1)",
+          "expr": "(sum(((max by(namespace,deployment) (kube_deployment_status_replicas_available{namespace=~\"homelab|identity|networking|traefik\"}) >= bool max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"})) and (max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"}) > 0))) and on() (max(up{job=\"kube-state-metrics\"}) == 1) and on() (count(max by(namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"homelab|identity|networking|traefik\"})) == 17)) or on() vector(-1)",
           "legendFormat": "Ready",
           "instant": true,
           "range": false,
@@ -266,7 +266,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: / 16",
+          "unit": "suffix: / 17",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -280,11 +280,11 @@
                 "color": "orange"
               },
               {
-                "value": 16,
+                "value": 17,
                 "color": "green"
               },
               {
-                "value": 17,
+                "value": 18,
                 "color": "blue"
               }
             ]
@@ -321,7 +321,7 @@
           "titleSize": 13
         }
       },
-      "description": "Ready deployments out of the expected 16, based on available and desired replicas. This is not an HTTP availability test."
+      "description": "Ready deployments out of the expected 17, based on available and desired replicas. This is not an HTTP availability test."
     },
     {
       "type": "stat",
@@ -1587,5 +1587,5 @@
       "icon": "external link"
     }
   ],
-  "description": "Single-node Talos deployment and scrape health, weekly K8up integrity checks and host performance. Baseline of 16 application deployments, 15 scrape endpoints and six scheduled repositories. Update the expected counts when changing coverage."
+  "description": "Single-node Talos deployment and scrape health, weekly K8up integrity checks and host performance. Baseline of 17 application deployments, 15 scrape endpoints and six scheduled repositories. Update the expected counts when changing coverage."
 }
