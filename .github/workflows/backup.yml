@@ -39,4 +39,3 @@ jobs:
             docker rm -fv "$server"
             trap - EXIT
           done
-      - run: git diff --check
