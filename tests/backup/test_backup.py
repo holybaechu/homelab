@@ -149,10 +149,11 @@ class OnlineCapture(unittest.TestCase):
             restored.mkdir()
             subprocess.run(['tar', '--xattrs', '--acls', '-xf', str(archive), '-C', str(restored)], check=True)
             db = restored / 'headscale' / 'db.sqlite'
+            self.assertFalse(db.with_name('db.sqlite-wal').exists())
+            self.assertFalse(db.with_name('db.sqlite-shm').exists())
             with closing(sqlite3.connect(db)) as connection:
                 self.assertEqual(connection.execute('PRAGMA integrity_check').fetchone(), ('ok',))
                 self.assertEqual(connection.execute('SELECT body FROM messages').fetchone(), ('committed in WAL',))
-            self.assertFalse(db.with_name('db.sqlite-wal').exists())
             self.assertEqual((restored / 'recovery' / 'key').read_text(), 'synthetic-original-key')
             self.assertFalse((restored / 'recovery' / 'key').is_symlink())
             self.assertEqual((restored / 'recovery' / 'app' / 'key').read_text(), 'nested-original-key')
@@ -194,6 +195,7 @@ class OnlineCapture(unittest.TestCase):
             with (root / 'backup.tar').open('wb') as output:
                 with self.assertRaises(sqlite3.DatabaseError):
                     capture(source, root / 'absent', output)
+                self.assertEqual(output.tell(), 0)
 
 
 KUBE_FIXTURE = r'''
