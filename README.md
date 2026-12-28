@@ -32,6 +32,6 @@ OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux re
 
 [Validate](.github/workflows/validate.yml) checks OpenTofu, renders the Flux layers, and validates native Kubernetes and K8up resources on pull requests and pushes to `main`. To render the Talos machine configuration in temporary state, run the workflow manually with `talos` enabled.
 
-[Backup](.github/workflows/backup.yml) tests admission policy, capture recovery, and restores with SQLite, restic, and PostgreSQL on pull requests that change backup manifests, scripts, tests, or the workflow.
+[Backup](.github/workflows/backup.yml) tests admission policy, capture recovery, and restores with SQLite, restic, and PostgreSQL on pull requests that change backup manifests, scripts, tests, the cluster settings, or the workflow.
 
 See [mise.toml](mise.toml) for pinned tools and [AGENTS.md](AGENTS.md) for repository conventions and node maintenance.

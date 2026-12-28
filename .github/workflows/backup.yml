@@ -1,7 +1,7 @@
 name: backup
 on:
   pull_request:
-    paths: [kubernetes/backup/**, tests/backup/**, .github/workflows/backup.yml]
+    paths: [kubernetes/backup/**, kubernetes/clusters/homelab/settings.yaml, tests/backup/**, .github/workflows/backup.yml]
   workflow_dispatch:
 permissions:
   contents: read
