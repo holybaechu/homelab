@@ -220,7 +220,7 @@ elif 'replace' in args:
 elif 'scale' in args or 'patch' in args or 'rollout' in args:
     with (root / 'actions').open('a') as handle:
         handle.write(json.dumps(args) + '\n')
-    if os.environ.get('API_FAILURE'):
+    if os.environ.get('API_FAILURE') in args:
         sys.exit(1)
     if 'rollout' in args and os.environ.get('ROLLOUT_TIME'):
         (root / 'now').write_text(os.environ['ROLLOUT_TIME'])
@@ -311,10 +311,23 @@ date() { cat "$FIXTURE/now"; }
         self.assertFalse(actions)
 
     def test_failed_api_retains_recovery_intent_and_originals(self):
-        code, state, _ = self.recover(self.state(), API_FAILURE='1')
+        for verb in ('scale', 'patch'):
+            for now in (1000, 1281):
+                with self.subTest(verb=verb, now=now):
+                    code, state, _ = self.recover(self.state(), now=now, API_FAILURE=verb)
+                    self.assertNotEqual(code, 0)
+                    self.assertEqual(state['phase'], 'recovering')
+                    self.assertEqual(state['replicas'], [['boxbox', 3], ['qbittorrent', 0]])
+
+    def test_unhealthy_app_holds_lock_only_until_limit(self):
+        code, state, _ = self.recover(self.state(), now=1280, API_FAILURE='rollout')
         self.assertNotEqual(code, 0)
         self.assertEqual(state['phase'], 'recovering')
-        self.assertEqual(state['replicas'], [['boxbox', 3], ['qbittorrent', 0]])
+        code, state, actions = self.recover(self.state(), now=1281, API_FAILURE='rollout')
+        self.assertEqual(code, 0)
+        self.assertEqual(state['phase'], 'done')
+        self.assertFalse(state['valid'])
+        self.assertEqual(len([a for a in actions if 'scale' in a]), 2)
 
     def test_cas_conflict_prevents_any_restore_mutation(self):
         code, state, actions = self.recover(self.state(), CONFLICT='1')
