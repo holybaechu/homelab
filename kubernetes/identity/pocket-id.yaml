@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pocket-id
+  namespace: identity
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDInstance
+metadata:
+  name: pocket-id
+  namespace: identity
+spec:
+  image: ghcr.io/pocket-id/pocket-id:v3.5.0
+  # Passkeys are bound to this hostname. Changing it invalidates all of them.
+  appUrl: https://id.${DOMAIN}
+  encryptionKey:
+    valueFrom:
+      secretKeyRef:
+        name: pocket-id-connect
+        key: encryption-key
+  persistence:
+    enabled: true
+    existingClaim: pocket-id
+  trustedProxies:
+    enabled: true
+    cidrs:
+    - ${POD_CIDR}
+    - ${NODE_IP}/32
+  userManagement:
+    allowUserSignups: disabled
+  analyticsDisabled: true
+  versionCheckDisabled: true
+  timezone: ${TIME_ZONE}
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDUser
+metadata:
+  name: holybaechu
+  namespace: identity
+spec:
+  # Reuse the Authentik user UUID so apps that match on `sub` keep the same account.
+  userID: 7f0a21f5-2190-4c2f-8887-0164df3f3e0a
+  admin: true
+  email:
+    valueFrom:
+      name: pocket-id-connect
+      key: email
+  emailVerified: true

@@ -81,6 +81,22 @@ spec:
 apiVersion: k8up.io/v1
 kind: Schedule
 metadata:
+  name: b2-pocket-id
+  namespace: identity
+spec:
+  backend:
+    s3:
+      bucket: homelab-backup-b2/k8up/identity/pocket-id
+  backup:
+    tags:
+      - pocket-id
+    labelSelectors:
+      - matchLabels:
+          backup.hchu.me/app: pocket-id
+---
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
   name: b2-headscale-gateway
   namespace: networking
 spec:

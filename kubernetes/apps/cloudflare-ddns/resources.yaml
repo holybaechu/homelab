@@ -31,7 +31,7 @@ spec:
                   name: cloudflare-connect
                   key: credential
             - name: DOMAINS
-              value: dns.${DOMAIN},auth.${DOMAIN},vpn.${DOMAIN},cloud.${DOMAIN},i.${DOMAIN},l.${DOMAIN},photos.${DOMAIN},ue.${DOMAIN}
+              value: dns.${DOMAIN},auth.${DOMAIN},id.${DOMAIN},vpn.${DOMAIN},cloud.${DOMAIN},i.${DOMAIN},l.${DOMAIN},photos.${DOMAIN},ue.${DOMAIN}
             - name: IP6_PROVIDER
               value: none
             - name: PROXIED

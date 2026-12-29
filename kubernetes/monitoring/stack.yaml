@@ -66,6 +66,9 @@ spec:
                 labels: {app: Authentik, scope: HTTPS · OIDC issuer, namespace: identity, workload: authentik-server}
               - record: homelab:app_check:info
                 expr: vector(1)
+                labels: {app: Pocket ID, scope: HTTPS · OIDC issuer, namespace: identity, workload: pocket-id}
+              - record: homelab:app_check:info
+                expr: vector(1)
                 labels: {app: U_E, scope: HTTPS · Mirror title, namespace: homelab, workload: ue}
               - record: homelab:app_check:info
                 expr: vector(1)
@@ -153,6 +156,7 @@ spec:
                 expr: |
                   label_replace(vector(1), "schedule", "b2-authentik", "", "")
                   or label_replace(vector(1), "schedule", "b2-headscale", "", "")
+                  or label_replace(vector(1), "schedule", "b2-pocket-id", "", "")
                   or label_replace(vector(1), "schedule", "b2-headscale-gateway", "", "")
                   or label_replace(vector(1), "schedule", "b2-immich", "", "")
                   or label_replace(vector(1), "schedule", "b2-opencloud", "", "")
@@ -474,6 +478,7 @@ spec:
               - i.${DOMAIN}
               - vpn.${DOMAIN}
               - auth.${DOMAIN}
+              - id.${DOMAIN}
               - ue.${DOMAIN}
         volumes:
           - name: blackbox-config
@@ -528,6 +533,8 @@ spec:
                 labels: {app: Headscale, __param_module: headscale}
               - targets: ["https://auth.${DOMAIN}/application/o/grafana/.well-known/openid-configuration"]
                 labels: {app: Authentik, __param_module: authentik}
+              - targets: ["https://id.${DOMAIN}/.well-known/openid-configuration"]
+                labels: {app: Pocket ID, __param_module: pocket_id}
               - targets: ["https://ue.${DOMAIN}/"]
                 labels: {app: U_E, __param_module: ue}
               - targets: ["http://qbittorrent.homelab.svc.cluster.local:8080/"]

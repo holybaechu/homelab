@@ -5,3 +5,4 @@ resources:
 - local-path
 - nvidia.yaml
 - k8up.yaml
+- pocket-id-operator.yaml

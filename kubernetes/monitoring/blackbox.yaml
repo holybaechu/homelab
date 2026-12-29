@@ -28,6 +28,11 @@ modules:
     http:
       <<: *https
       fail_if_body_not_matches_regexp: ['"issuer"\s*:\s*"\Qhttps://auth.${DOMAIN}/application/o/grafana/\E"']
+  pocket_id:
+    prober: http
+    http:
+      <<: *https
+      fail_if_body_not_matches_regexp: ['"issuer"\s*:\s*"\Qhttps://id.${DOMAIN}\E"']
   ue:
     prober: http
     http:

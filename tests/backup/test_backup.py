@@ -110,6 +110,29 @@ class OnlineCapture(unittest.TestCase):
             with closing(sqlite3.connect(restored / 'headscale/db.sqlite')) as reader:
                 self.assertEqual(reader.execute('SELECT count(*) FROM messages').fetchone(), (2000,))
 
+    def test_pocket_id_databases_are_captured_as_snapshots(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            volume = root / 'pocket-id'
+            volume.mkdir()
+            archive = root / 'backup.tar'
+            names = ['francis.db', 'pocket-id.db']
+            with closing(sqlite3.connect(volume / names[0])) as first, closing(sqlite3.connect(volume / names[1])) as second:
+                for name, writer in zip(names, [first, second]):
+                    writer.execute('PRAGMA journal_mode=WAL')
+                    writer.execute('CREATE TABLE entries (name TEXT)')
+                    writer.execute('INSERT INTO entries VALUES (?)', (name,))
+                    writer.commit()
+                with archive.open('wb') as output:
+                    capture(volume, root / 'absent', output)
+            restored = root / 'restored'
+            restored.mkdir()
+            subprocess.run(['tar', '-xf', str(archive), '-C', str(restored)], check=True)
+            self.assertEqual(sorted(p.name for p in (restored / 'pocket-id').iterdir()), names)
+            for name in names:
+                with closing(sqlite3.connect(restored / 'pocket-id' / name)) as reader:
+                    self.assertEqual(reader.execute('SELECT name FROM entries').fetchall(), [(name,)])
+
     def test_committed_wal_recovery_keys_links_and_metadata(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

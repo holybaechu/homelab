@@ -8,7 +8,7 @@ OpenTofu configures a single Talos Linux node and a Backblaze B2 bucket. Flux re
 | --- | --- |
 | Photos and files | Immich, BoxBox, [U_E mirror](https://ue.hchu.me/) |
 | Network | AdGuard Home, Cloudflare DDNS, Headscale |
-| HTTPS and sign-in | Traefik, cert-manager, Authentik |
+| HTTPS and sign-in | Traefik, cert-manager, Authentik, Pocket ID |
 | Tools | Zipline, qBittorrent |
 | Monitoring | [Grafana](https://metrics.hchu.me), Prometheus, Alertmanager |
 | Backups | K8up and restic |
@@ -81,6 +81,18 @@ Before restoring, suspend the apps Flux Kustomization and stop BoxBox, qBittorre
 
 The original personal files, `opencloud-config` and `collabora-proof-key` remain for rollback. Before reverting to OpenCloud, reconcile newer personal files and review the old public shares while ingress is disabled.
 
+## Pocket ID sign-in
+
+Pocket ID at [id.hchu.me](https://id.hchu.me) accepts passkeys only. Register at least two.
+To register the first passkey, or to recover after losing them all, create a login link that works for 60 minutes:
+
+```sh
+kubectl -n identity annotate pocketiduser holybaechu pocketid.internal/generate-login-code=true
+kubectl -n identity get secret holybaechu-login-code -o go-template='{{.data.url | base64decode}}{{"\n"}}'
+```
+
+Keep the hostname, the encryption key in 1Password and the `pocket-id` volume together. Passkeys stop working if the hostname changes, and a restored database needs its original key.
+
 ## U_E mirror
 
 Zipline redirects [l.hchu.me/U_E](https://l.hchu.me/U_E) to the [U_E mirror](https://ue.hchu.me/). The original view-only share remains available through its direct URL.
@@ -99,7 +111,7 @@ Flux packages the HTML and `public/` files into two ConfigMaps. Keep their names
 | `kubernetes/bootstrap/` | Flux controllers and strict substitution settings |
 | `kubernetes/clusters/homelab/` | Cluster settings, 1Password references, namespaces, chart sources, and [Flux dependencies](kubernetes/clusters/homelab/reconciliation.yaml) |
 | `kubernetes/platform/` | Controllers, storage, 1Password, certificates, and Traefik middleware |
-| `kubernetes/identity/` | Authentik and Headscale |
+| `kubernetes/identity/` | Authentik, Pocket ID and Headscale |
 | `kubernetes/monitoring/` | Monitoring stack and private Grafana route |
 | `kubernetes/access/` | Tailnet gateway |
 | `kubernetes/apps/` | Application workloads, configuration, and volume claims |

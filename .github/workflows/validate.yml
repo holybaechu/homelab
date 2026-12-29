@@ -126,7 +126,7 @@ jobs:
           kubeconform -strict -summary \
             -schema-location default -schema-location "$RUNNER_TEMP/k8up-schemas/{{.ResourceKind}}.json" \
             -kubernetes-version "$(yq -r '.data.KUBERNETES_VERSION | sub("^v", "")' kubernetes/clusters/homelab/settings.yaml)" \
-            -skip CustomResourceDefinition,Certificate,ClusterIssuer,OnePasswordItem,HelmRelease,HelmRepository,IngressRoute,Kustomization,Middleware,TLSStore,talos.dev/v1alpha1/ServiceAccount \
+            -skip CustomResourceDefinition,Certificate,ClusterIssuer,OnePasswordItem,HelmRelease,HelmRepository,IngressRoute,Kustomization,Middleware,PocketIDInstance,PocketIDUser,TLSStore,talos.dev/v1alpha1/ServiceAccount \
             "$RUNNER_TEMP/rendered/authored.yaml"
       - name: Render and validate isolated Talos configuration
         if: ${{ inputs.talos }}

@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 
+DATABASES = {'headscale': ['db.sqlite'], 'pocket-id': ['pocket-id.db', 'francis.db']}
 EXCLUDES = ['*/node_modules', '*/__pycache__', '*/.venv', '*/.cache']
 
 
@@ -66,11 +67,12 @@ def capture(volume, recovery, output):
         temporary = Path(temporary)
         args = ['tar', '--xattrs', '--xattrs-include=*', '--acls', '--numeric-owner',
                 '--anchored', '-cf', '-', *['--exclude=' + p for p in EXCLUDES]]
-        if volume.name == 'headscale':
-            path = volume / 'db.sqlite'
+        for name in DATABASES.get(volume.name, []):
+            path = volume / name
+            archived = f'{volume.name}/{name}'
             if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
-                raise RuntimeError('Missing or invalid Headscale database')
-            target = temporary / 'snapshot'
+                raise RuntimeError('Missing or invalid SQLite database')
+            target = temporary / f'snapshot-{name}'
             # A paged backup restarts every step on an idle WAL database read through read-only shared memory.
             with open_sqlite(path, temporary) as db, closing(sqlite3.connect(target)) as copy:
                 db.backup(copy)
@@ -78,11 +80,10 @@ def capture(volume, recovery, output):
                     raise RuntimeError('SQLite integrity check failed')
             shutil.copystat(path, target)
             os.chown(target, path.stat().st_uid, path.stat().st_gid)
-            args.extend(['--transform=flags=r;s,^snapshot$,headscale/db.sqlite,',
-                         '--exclude=headscale/db.sqlite',
-                         '--exclude=headscale/db.sqlite-wal', '--exclude=headscale/db.sqlite-shm',
-                         '-C', str(temporary), 'snapshot'])
-        elif volume.name != 'headscale-gateway':
+            args.extend([f'--transform=flags=r;s,^{target.name}$,{archived},',
+                         *[f'--exclude={archived}{suffix}' for suffix in ('', '-wal', '-shm')],
+                         '-C', str(temporary), target.name])
+        if volume.name not in (*DATABASES, 'headscale-gateway'):
             raise ValueError('Unknown backup volume')
         args.extend(['-C', str(volume.parent), volume.name])
         if recovery.exists():

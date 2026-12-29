@@ -4,6 +4,7 @@ resources:
 - onepassword.yaml
 - authentik.yaml
 - postgresql.yaml
+- pocket-id.yaml
 - headscale.yaml
 - routes.yaml
 configMapGenerator:
