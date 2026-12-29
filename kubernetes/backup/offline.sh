@@ -41,17 +41,17 @@ recover() {
   done < <(jq -r '.replicas[] | @tsv' <<<"$state")
   suspended=$(jq -r '.suspended' <<<"$state")
   kube -n flux-system patch kustomization apps --type=merge -p "{\"spec\":{\"suspend\":$suspended}}" >/dev/null || failed=true
-  if [[ $failed == false ]]; then
-    while IFS=$'\t' read -r name count; do
-      if [[ $count -gt 0 ]]; then
-        remaining=$((deadline + 180 - $(date +%s)))
-        [[ $remaining -gt 0 ]] || remaining=1
-        [[ $remaining -le 120 ]] || remaining=120
-        kube -n homelab rollout status deployment/"$name" --timeout="$remaining"s >/dev/null || failed=true
-      fi
-    done < <(jq -r '.replicas[] | @tsv' <<<"$state")
-  fi
   [[ $failed == false ]] || return 1
+  while IFS=$'\t' read -r name count; do
+    if [[ $count -gt 0 ]]; then
+      remaining=$((deadline + 180 - $(date +%s)))
+      [[ $remaining -gt 0 ]] || remaining=1
+      [[ $remaining -le 120 ]] || remaining=120
+      kube -n homelab rollout status deployment/"$name" --timeout="$remaining"s >/dev/null || failed=true
+    fi
+  done < <(jq -r '.replicas[] | @tsv' <<<"$state")
+  # Replicas and Flux are restored, so an unhealthy app must not block other captures past the limit.
+  [[ $failed == false || $(date +%s) -gt $((deadline + 180)) ]] || return 1
   object=$(read_state) || return 1
   [[ $(jq -r '.data.state|fromjson|.run' <<<"$object") == $(jq -r '.run' <<<"$state") ]] || return 1
   state=$(jq --argjson now "$(date +%s)" --argjson limit "$((deadline + 180))" '
