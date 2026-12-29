@@ -38,6 +38,7 @@ spec:
       labels:
         app: boxbox
     spec:
+      enableServiceLinks: false
       automountServiceAccountToken: false
       hostAliases:
         - ip: ${NODE_IP}
